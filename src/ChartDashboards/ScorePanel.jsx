@@ -13,9 +13,8 @@ import {
     Trophy,
     CheckCircle2,
     Clock,
+    ChevronDown,
     AlertOctagon,
-    BarChart3,
-    GitCompareArrows,
 } from "lucide-react";
 
 /* ============================================================================
@@ -31,9 +30,13 @@ import {
  *     toggle only when both exist).
  * - Sector fetch does not depend on timeframe yet (backend window is fixed).
  * - Requires `d3`. Sector chart mounts only while its tab is active.
+ * - Trade card: every generated text (score / runtime / sector verdict) goes
+ *   through <Read>, which cleans it and picks what to emphasise (see
+ *   parseRead). No extra fields are needed from the backend.
  * ==========================================================================*/
 
-const FONT_IMPORT = `@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');`;
+const FONT_IMPORT = `@import url('https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Newsreader:ital,wght@0,400;1,400;1,500&display=swap');`;
+const READ_FONT = "'Newsreader', Georgia, serif";
 
 /* ---------------------------------- Demo data ---------------------------------- */
 
@@ -282,26 +285,30 @@ const WEAKNESS_PHRASE = {
     volatility: "volatility",
 };
 
+// `dot` doubles as the bar fill in the runtime rows.
 const RUNTIME_STATUS_STYLE = {
-    drawdown: { text: "text-red-400", pill: "bg-red-500/15 text-red-400", dot: "bg-red-500" },
-    loss: { text: "text-red-400", pill: "bg-red-500/15 text-red-400", dot: "bg-red-500" },
-    building: { text: "text-emerald-400", pill: "bg-emerald-500/15 text-emerald-400", dot: "bg-emerald-500" },
-    peak: { text: "text-emerald-400", pill: "bg-emerald-500/15 text-emerald-400", dot: "bg-emerald-500" },
-    fading: { text: "text-amber-400", pill: "bg-amber-500/15 text-amber-400", dot: "bg-amber-500" },
+    drawdown: { text: "text-red-400", dot: "bg-red-500" },
+    loss: { text: "text-red-400", dot: "bg-red-500" },
+    building: { text: "text-emerald-400", dot: "bg-emerald-500" },
+    peak: { text: "text-emerald-400", dot: "bg-emerald-500" },
+    fading: { text: "text-amber-400", dot: "bg-amber-500" },
 };
 const getRuntimeStyle = (statusKey) => RUNTIME_STATUS_STYLE[statusKey] || RUNTIME_STATUS_STYLE.fading;
 
 // Sector chart colors — stock vs benchmark are two entities, not one value's
 // direction, so they stay out of the red/green vocabulary used elsewhere.
-const SECTOR_STOCK_COLOR = "#3b82f6";
-const SECTOR_INDEX_COLOR = "#8b96a8";
+const SECTOR_STOCK_COLOR = "#6FA3F2";
+const SECTOR_INDEX_COLOR = "#9AA7B8";
 
 /* ---------------------------------- Helpers ---------------------------------- */
 
 const getScoreColor = (score) => {
-    if (score >= 75) return "#00c896";
-    if (score >= 50) return "#f5a623";
-    return "#ff4444";
+    if (score >= 85) return "#22c55e";
+    if (score >= 70) return "#4ade80";
+    if (score >= 60) return "#a3c635";
+    if (score >= 50) return "#eab308";
+    if (score >= 40) return "#f97316";
+    return "#ef4444";
 };
 
 const barClass = (score, max) => {
@@ -309,6 +316,14 @@ const barClass = (score, max) => {
     if (pct >= 0.75) return "bg-emerald-500";
     if (pct >= 0.5) return "bg-yellow-400";
     return "bg-red-500";
+};
+
+// Same thresholds as barClass, tuned to the trade-card palette.
+const cardBarClass = (score, max) => {
+    const pct = max ? score / max : 0;
+    if (pct >= 0.75) return "bg-[#4BBE8A]";
+    if (pct >= 0.5) return "bg-[#D9A441]";
+    return "bg-[#E5645F]";
 };
 
 const formatDateTime = (value) => {
@@ -387,6 +402,130 @@ const buildAggregateParams = (scores) =>
         return { key, label: PARAM_LABELS[key], score, max };
     });
 
+/* ---------------------------------- Generated-text ("Read") ---------------------------------- */
+/* The backend sends one plain string per verdict: no headings, no markers.
+ * parseRead() derives structure from it:
+ *   1. a trailing "( … )" becomes a small footnote (it is supporting data)
+ *   2. a leading badge name ("Average Entry.") is dropped: the badge shows it
+ *   3. "Also showing: …" is dropped: the badges show it
+ *   4. the LAST sentence is the conclusion and gets the emphasis; a single
+ *      sentence is split at " — " or ", but …" instead
+ *   5. prices, percentages and "Day N" are highlighted wherever they appear */
+
+const NUM_RE = /(₹\s?[\d,]+(?:\.\d+)?(?:\/share)?|[+\-−]?\d+(?:\.\d+)?%|\bDay \d+)/g;
+const ABBR_RE = /\b(vs|e\.g|i\.e|approx|etc)\./gi;
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const upperFirst = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+
+const withNumbers = (text, className) =>
+    text.split(NUM_RE).map((part, i) =>
+        i % 2 ? (
+            <em key={i} className={className}>
+                {part}
+            </em>
+        ) : (
+            part
+        )
+    );
+
+const splitFootnote = (text) => {
+    const raw = text.trim();
+    const t = raw.replace(/\.$/, "");
+    if (!t.endsWith(")")) return { body: raw, note: "" };
+    let depth = 0;
+    for (let i = t.length - 1; i >= 0; i--) {
+        if (t[i] === ")") depth++;
+        else if (t[i] === "(" && --depth === 0) {
+            const body = t.slice(0, i).trim();
+            if (!body || !/[.!?]$/.test(body)) break;
+            return { body, note: t.slice(i + 1, -1).trim() };
+        }
+    }
+    return { body: raw, note: "" };
+};
+
+const splitSentences = (text) => {
+    const out = [];
+    let cur = "";
+    for (let i = 0; i < text.length; i++) {
+        cur += text[i];
+        if (/[.!?]/.test(text[i]) && (i === text.length - 1 || /\s/.test(text[i + 1]))) {
+            out.push(cur.trim());
+            cur = "";
+        }
+    }
+    if (cur.trim()) out.push(cur.trim());
+    return out;
+};
+
+const parseRead = (raw, labels = []) => {
+    if (!raw) return null;
+    const { body, note } = splitFootnote(raw);
+    let t = body;
+    labels.forEach((l) => {
+        t = t.replace(new RegExp(`^\\s*${escapeRe(l)}\\s*[.:—–-]*\\s*`, "i"), "");
+    });
+    t = upperFirst(t.replace(/\s*Also showing:[^.]*\.?/i, "").trim());
+    if (!t) return null;
+
+    const parts = splitSentences(t.replace(ABBR_RE, "$1\u2024")).map((s) => s.replace(/\u2024/g, "."));
+    let lead = "";
+    let key = "";
+    if (parts.length > 1) {
+        key = parts.pop();
+        lead = parts.join(" ");
+    } else {
+        const m = parts[0].match(/^(.*?(?:\s[—–]\s|[,;]\s+(?=(?:but|though|yet|while)\s)))(.+)$/i);
+        if (m) {
+            lead = m[1].trim();
+            key = m[2].trim();
+        } else {
+            key = parts[0];
+        }
+    }
+    return { lead, key, note: note ? upperFirst(note).replace(/\.?$/, ".") : "" };
+};
+
+const SectionLabel = ({ children, hint }) => (
+    <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7F8C9E]">
+        {children}
+        {hint && <span className="ml-2 font-normal normal-case tracking-normal text-[#6E7B8D]">{hint}</span>}
+    </p>
+);
+
+const Read = ({ label, text, badges = [] }) => {
+    const r = parseRead(text, badges.map((b) => b?.label).filter(Boolean));
+
+    if (!r) return null;
+
+    return (
+        <section className="border-b border-[#222C38] px-5 py-4">
+            <SectionLabel>{label}</SectionLabel>
+
+            <p className="mt-2 text-[15px] leading-[1.55] text-[#AAB5C5]">
+                {r.lead && (
+                    <>
+                        {withNumbers(r.lead, "font-medium text-[#E8ECF2]")}{" "}
+                    </>
+                )}
+
+                <strong className="font-medium text-white">
+                    {withNumbers(r.key, "font-medium")}
+                </strong>
+            </p>
+
+            {r.note && (
+                <p className="mt-3 border-t border-[#243040] pt-2.5 text-[13px] leading-[1.5] text-[#8F9CAE]">
+                    {withNumbers(
+                        r.note,
+                        "font-medium text-[#C9D2DE]"
+                    )}
+                </p>
+            )}
+        </section>
+    );
+};
+
 /* ---------------------------------- Small pieces ---------------------------------- */
 
 const OverallGauge = ({ score }) => {
@@ -422,94 +561,262 @@ const OverallGauge = ({ score }) => {
     );
 };
 
-const BadgePill = ({ badge, size = "sm" }) => {
+const SOLID_BADGE_STYLES = {
+    green: "bg-[#18B88A] text-[#04130D]",
+    yellow: "bg-[#F2C14E] text-[#1A1405]",
+    red: "bg-[#D63A3F] text-white",
+};
+
+// variant="solid" is the signal badge on the trade card.
+// The default tonal variant is unchanged and still used in the summary row.
+const BadgePill = ({ badge, size = "sm", variant = "tonal" }) => {
     if (!badge?.label) return null;
     const Icon = getBadgeIcon(badge);
-    const sizing = size === "lg" ? "text-xs px-3 py-1.5 gap-1.5" : "text-[10px] px-2.5 py-1 gap-1";
-    const iconSize = size === "lg" ? 14 : 12;
+    const solid = variant === "solid";
+    const sizing = solid
+        ? "text-xs font-semibold h-7 pl-[11px] pr-3.5 gap-[7px] max-w-full"
+        : size === "lg"
+            ? "text-xs font-bold px-3 py-1.5 gap-1.5"
+            : "text-[10px] font-bold px-2.5 py-1 gap-1";
+    const iconSize = solid ? 14 : size === "lg" ? 14 : 12;
+    const palette = solid
+        ? SOLID_BADGE_STYLES[badge.color] || "bg-[#3b82f6] text-white"
+        : BADGE_STYLES[badge.color] || "bg-[#13233a] text-[#9db4cc]";
     return (
         <span
-            className={`inline-flex items-center rounded-full font-semibold ${sizing} ${BADGE_STYLES[badge.color] || "bg-[#13233a] text-[#9db4cc]"
-                }`}
+            title={badge.label}
+            className={`inline-flex items-center rounded-full whitespace-nowrap ${sizing} ${palette}`}
         >
-            <Icon size={iconSize} strokeWidth={2.5} />
-            {badge.label}
+            <Icon size={iconSize} strokeWidth={2.5} className="shrink-0" aria-hidden="true" />
+            <span className={solid ? "truncate" : ""}>{badge.label}</span>
         </span>
     );
 };
 
-const RuntimeOutcome = ({ runtime }) => {
-    if (!runtime || !runtime.checkpoints?.length) {
-        return (
-            <div className="flex-1 flex items-center justify-center py-8">
-                <p className="text-[#5a7a9a] text-xs text-center max-w-[220px]">
-                    Not enough runtime yet — outcome data appears once this trade has enough days of price history
-                    behind it.
-                </p>
-            </div>
-        );
-    }
+const FACETS = [
+    { key: "scores", label: "Scores" },
+    { key: "runtime", label: "Runtime" },
+    { key: "sector", label: "Sector" },
+];
 
-    const { horizonDays, checkpoints, mae, mfe, verdict } = runtime;
+const getRuntimeSummary = (runtime) => {
+    if (!runtime?.checkpoints?.length) return "Not enough data";
+    return `Peak ${formatPct(runtime.mfe.value)}, day ${runtime.mfe.day}`;
+};
+
+const getSectorSummary = (a) => {
+    if (a === undefined) return "Loading…";
+    if (a === null) return "No data yet";
+    if (a.isIndexFund) return "Index fund";
+    const b = a.nifty || a.sector;
+    if (!b) return "No data yet";
+    const d = Math.round(b.currentAlpha * 10) / 10;
+    return `${d >= 0 ? "Ahead" : "Behind"} by ${Math.abs(d)}%`;
+};
+
+/* Underline tabs that preview their content. A dot stays on a tab until opened. */
+const FacetTabs = ({ active, onChange, summaries, seen, idPrefix }) => {
+    const onKeyDown = (e, i) => {
+        const last = FACETS.length - 1;
+        let next = null;
+        if (e.key === "ArrowRight") next = i === last ? 0 : i + 1;
+        if (e.key === "ArrowLeft") next = i === 0 ? last : i - 1;
+        if (e.key === "Home") next = 0;
+        if (e.key === "End") next = last;
+        if (next === null) return;
+        e.preventDefault();
+        onChange(FACETS[next].key);
+        document.getElementById(`${idPrefix}-tab-${FACETS[next].key}`)?.focus();
+    };
 
     return (
-        <div className="flex-1 flex flex-col">
-            <div className="flex items-center gap-2 mb-4">
-                <BarChart3 size={14} className="text-[#5a7a9a]" />
-                <span className="text-white text-[11px] font-bold uppercase tracking-wide">Post-Entry Runtime</span>
-                <span className="text-[#5a7a9a] text-[11px]">({horizonDays}-Day Horizon)</span>
-            </div>
-
-            <div className="relative max-h-[280px] overflow-y-auto pr-1 mb-4 scrollbar-thin scrollbar-thumb-[#1e3048] scrollbar-track-transparent">
-                <div className="relative flex flex-col gap-4">
-                    <div className="absolute top-2 bottom-2 left-[86px] w-px bg-[#1e3048]" />
-                    {checkpoints.map((cp, i) => {
-                        const style = getRuntimeStyle(cp.statusKey);
-                        return (
-                            <div key={i} className="flex items-start gap-3">
-                                <span
-                                    className={`shrink-0 w-[76px] text-center text-[9px] font-bold uppercase leading-tight px-2 py-1.5 rounded-full whitespace-nowrap ${style.pill}`}
-                                >
-                                    {cp.isPeak ? `Day ${cp.day} (Peak)` : `Day ${cp.day}`}
-                                </span>
-                                <span className={`relative z-10 mt-[7px] w-2 h-2 rounded-full shrink-0 ${style.dot}`} />
-                                <div className="min-w-0 -mt-0.5">
-                                    <p className={`text-sm font-bold ${style.text}`}>{formatPct(cp.pct)}</p>
-                                    <p className="text-[#5a7a9a] text-[10px]">
-                                        {cp.isPeak && cp.peakPrice != null ? `(₹${cp.peakPrice.toFixed(2)})` : cp.note ? `(${cp.note})` : ""}
-                                    </p>
-                                </div>
-                            </div>
-                        );
-                    })}
-                </div>
-            </div>
-
-            <div className="border-t border-[#1e3048] pt-3 mb-4 flex items-center gap-6">
-                <div>
-                    <p className="text-[#5a7a9a] text-[10px] mb-0.5">Max Drawdown (MAE)</p>
-                    <p className="text-red-400 text-base font-bold">{formatPct(mae)}</p>
-                </div>
-                <div className="w-px h-8 bg-[#1e3048]" />
-                <div>
-                    <p className="text-[#5a7a9a] text-[10px] mb-0.5">Peak Potential (MFE)</p>
-                    <p className="text-emerald-400 text-base font-bold">
-                        {formatPct(mfe.value)} <span className="text-[#5a7a9a] text-[11px] font-normal">on Day {mfe.day}</span>
-                    </p>
-                </div>
-            </div>
-
-            {verdict && (
-                <div className="rounded-lg border border-[#1e3048] bg-[#0a141f] px-3.5 py-3">
-                    <p className="text-[#5a7a9a] text-[10px] uppercase tracking-widest font-semibold mb-1.5">Verdict</p>
-                    <p className="text-[#c3d3e4] text-xs leading-relaxed">{verdict}</p>
-                </div>
-            )}
+        <div role="tablist" aria-label="Explore this trade" className="mt-4 flex border-y border-[#222C38]">
+            {FACETS.map(({ key, label }, i) => {
+                const isActive = active === key;
+                const showDot = !seen[key] && !isActive;
+                return (
+                    <button
+                        key={key}
+                        id={`${idPrefix}-tab-${key}`}
+                        role="tab"
+                        type="button"
+                        aria-selected={isActive}
+                        aria-controls={`${idPrefix}-panel`}
+                        tabIndex={isActive ? 0 : -1}
+                        onClick={() => onChange(key)}
+                        onKeyDown={(e) => onKeyDown(e, i)}
+                        className={`relative min-w-0 flex-1 border-l border-[#222C38] px-3.5 pb-2 pt-2.5 text-left transition-colors first:border-l-0 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#6FA3F2] ${isActive
+                            ? "-mb-px border-b-2 border-b-[#6FA3F2] text-[#E8ECF2]"
+                            : "text-[#9AA6B6] hover:bg-white/[0.03]"
+                            }`}
+                    >
+                        {showDot && (
+                            <span className="absolute right-3 top-3 h-1.5 w-1.5 rounded-full bg-[#6FA3F2] motion-safe:animate-pulse">
+                                <span className="sr-only">Not viewed yet</span>
+                            </span>
+                        )}
+                        <span className={`block text-[13px] ${isActive ? "font-semibold" : "font-medium"}`}>{label}</span>
+                        <span className="mt-0.5 block text-[11px] leading-snug text-[#748093]">{summaries[key]}</span>
+                    </button>
+                );
+            })}
         </div>
     );
 };
 
-const SectorAlignment = ({ alignment, active }) => {
+/* Score rows: name, bar, value/max and a "Why" button that expands the comment. */
+const ScoreRows = ({ params, idPrefix }) => {
+    const [open, setOpen] = useState([]);
+    const allOpen = open.length === params.length;
+    const toggle = (key) => setOpen((o) => (o.includes(key) ? o.filter((k) => k !== key) : [...o, key]));
+
+    return (
+        <div className="px-5 pb-3 pt-3">
+            <div className="mb-2 flex items-center justify-between">
+                <SectionLabel>Score breakdown</SectionLabel>
+                <button
+                    type="button"
+                    onClick={() => setOpen(allOpen ? [] : params.map((p) => p.key))}
+                    className="rounded py-1 text-xs font-medium text-[#7DAEF5] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6FA3F2]"
+                >
+                    {allOpen ? "Collapse all" : "Expand all"}
+                </button>
+            </div>
+
+            {params.map((p) => {
+                const score = p.score ?? 0;
+                const max = p.max ?? 1;
+                const isOpen = open.includes(p.key);
+                return (
+                    <div key={p.key} className="border-t border-[#1B232D]">
+                        <div className="grid h-11 grid-cols-[96px_minmax(0,1fr)_64px_52px] items-center gap-x-4">
+                            <span className="text-[13px] font-medium text-[#DDE3EB]">{p.label}</span>
+                            <div
+                                role="meter"
+                                aria-valuemin={0}
+                                aria-valuemax={max}
+                                aria-valuenow={score}
+                                aria-label={`${p.label} score`}
+                                className="h-1 overflow-hidden rounded-[3px] bg-[#1B232D]"
+                            >
+                                <div
+                                    className={`h-full rounded-[3px] ${cardBarClass(score, max)}`}
+                                    style={{ width: `${Math.min(100, (score / max) * 100)}%` }}
+                                />
+                            </div>
+                            <span className="text-right text-[13px] font-semibold tabular-nums text-[#E8ECF2]">
+                                {score}
+                                <span className="ml-px text-xs font-normal text-[#6E7B8D]">/{max}</span>
+                            </span>
+                            <button
+                                type="button"
+                                aria-expanded={isOpen}
+                                aria-controls={`${idPrefix}-why-${p.key}`}
+                                onClick={() => toggle(p.key)}
+                                className="inline-flex h-6 items-center justify-center gap-0.5 rounded-lg border border-[#2A3544] pl-2.5 pr-1.5 text-xs font-medium text-[#A9BBD6] transition-colors hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6FA3F2]"
+                            >
+                                Why
+                                <ChevronDown
+                                    size={14}
+                                    aria-hidden="true"
+                                    className={`transition-transform ${isOpen ? "rotate-180" : ""}`}
+                                />
+                            </button>
+                        </div>
+                        {isOpen && (
+                            <p
+                                id={`${idPrefix}-why-${p.key}`}
+                                className="pb-4 pl-[112px] text-[13px] leading-relaxed text-[#9AA7B8]"
+                            >
+                                {p.comment}
+                            </p>
+                        )}
+                    </div>
+                );
+            })}
+        </div>
+    );
+};
+
+const EmptyState = ({ children, spinner = false }) => (
+    <div className="flex flex-1 flex-col items-center justify-center gap-3 px-5 py-10">
+        {spinner && <div className="h-5 w-5 animate-spin rounded-full border-2 border-[#6FA3F2] border-t-transparent" />}
+        <p className="max-w-[240px] text-center text-xs leading-relaxed text-[#748093]">{children}</p>
+    </div>
+);
+
+const RuntimeOutcome = ({ runtime, badges }) => {
+    if (!runtime || !runtime.checkpoints?.length) {
+        return (
+            <EmptyState>
+                Not enough runtime yet — outcome data appears once this trade has enough days of price history
+                behind it.
+            </EmptyState>
+        );
+    }
+
+    const { horizonDays, checkpoints, mae, mfe, verdict } = runtime;
+    const maxAbs = Math.max(0.01, ...checkpoints.map((c) => Math.abs(c.pct)));
+
+    return (
+        <div className="flex flex-1 flex-col">
+            <Read label="Runtime read" text={verdict} badges={badges} />
+
+            <div className="px-5 pb-5 pt-4">
+                <SectionLabel hint={`${horizonDays}-day horizon`}>Post-entry runtime</SectionLabel>
+
+                <div className="mt-3 max-h-[280px] overflow-y-auto">
+                    <div className="flex justify-between pb-2 pl-[58px] pr-[174px] text-[11px] text-[#6E7B8D]">
+                        <span>← Price fell</span>
+                        <span>Price rose →</span>
+                    </div>
+                    {checkpoints.map((cp, i) => {
+                        const style = getRuntimeStyle(cp.statusKey);
+                        const w = Math.max(1.5, (Math.abs(cp.pct) / maxAbs) * 50);
+                        const label = cp.isPeak
+                            ? cp.peakPrice != null
+                                ? `Peak · ₹${Number(cp.peakPrice).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`
+                                : "Peak"
+                            : cp.note || "";
+                        return (
+                            <div
+                                key={i}
+                                className="grid h-8 grid-cols-[44px_minmax(0,1fr)_58px_88px] items-center gap-x-3.5 border-t border-[#1B232D] text-[13px]"
+                            >
+                                <span className="text-[#9AA7B8]">Day {cp.day}</span>
+                                <div className="relative h-3.5" aria-hidden="true">
+                                    <span className="absolute inset-y-0 left-1/2 w-px bg-[#3A4656]" />
+                                    <span
+                                        className={`absolute top-[3px] h-2 rounded-[3px] ${style.dot}`}
+                                        style={cp.pct < 0 ? { right: "50%", width: `${w}%` } : { left: "50%", width: `${w}%` }}
+                                    />
+                                </div>
+                                <span className={`text-right font-semibold tabular-nums ${style.text}`}>{formatPct(cp.pct)}</span>
+                                <span className="truncate text-xs text-[#8693A4]">{label}</span>
+                            </div>
+                        );
+                    })}
+                </div>
+
+                <div className="mt-3 grid grid-cols-2 border-t border-[#222C38]">
+                    <div className="pt-3.5">
+                        <SectionLabel>Max drawdown (MAE)</SectionLabel>
+                        <p className="mt-1.5 text-lg font-semibold tracking-tight text-red-400 tabular-nums">{formatPct(mae)}</p>
+                    </div>
+                    <div className="border-l border-[#222C38] pl-5 pt-3.5">
+                        <SectionLabel>Peak potential (MFE)</SectionLabel>
+                        <p className="mt-1.5 text-lg font-semibold tracking-tight text-emerald-400 tabular-nums">
+                            {formatPct(mfe.value)}{" "}
+                            <span className="text-xs font-normal tracking-normal text-[#8693A4]">on day {mfe.day}</span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+const SectorAlignment = ({ alignment, active, badges }) => {
     const svgRef = useRef(null);
     const containerRef = useRef(null);
     const [benchmarkTab, setBenchmarkTab] = useState(null); // "nifty" | "sector"
@@ -552,7 +859,7 @@ const SectorAlignment = ({ alignment, active }) => {
 
         const render = () => {
             const width = containerRef.current?.clientWidth || 0;
-            const height = containerRef.current?.clientHeight || 170;
+            const height = containerRef.current?.clientHeight || 130;
 
             if (!width || !height) return;
 
@@ -592,21 +899,21 @@ const SectorAlignment = ({ alignment, active }) => {
 
             chart
                 .append("path")
-                .datum(stock)
+                .datum(benchmarkSeries)
                 .attr("fill", "none")
-                .attr("stroke", SECTOR_STOCK_COLOR)
-                .attr("stroke-width", 3)
+                .attr("stroke", SECTOR_INDEX_COLOR)
+                .attr("stroke-width", 1.5)
+                .attr("stroke-dasharray", "4 3")
                 .attr("stroke-linecap", "round")
                 .attr("stroke-linejoin", "round")
                 .attr("d", line);
 
             chart
                 .append("path")
-                .datum(benchmarkSeries)
+                .datum(stock)
                 .attr("fill", "none")
-                .attr("stroke", SECTOR_INDEX_COLOR)
+                .attr("stroke", SECTOR_STOCK_COLOR)
                 .attr("stroke-width", 2)
-                .attr("stroke-dasharray", "5 4")
                 .attr("stroke-linecap", "round")
                 .attr("stroke-linejoin", "round")
                 .attr("d", line);
@@ -620,26 +927,22 @@ const SectorAlignment = ({ alignment, active }) => {
                 .attr("x2", ex)
                 .attr("y1", margin.top)
                 .attr("y2", margin.top + innerHeight)
-                .attr("stroke", "#c3d3e4")
+                .attr("stroke", "#3A4656")
                 .attr("stroke-width", 1)
-                .attr("stroke-dasharray", "3 4");
+                .attr("stroke-dasharray", "3 3");
 
-            chart
-                .append("circle")
-                .attr("cx", ex)
-                .attr("cy", ey)
-                .attr("r", 4)
-                .attr("fill", "#c3d3e4");
+            chart.append("circle").attr("cx", ex).attr("cy", ey).attr("r", 3.5).attr("fill", "#E8ECF2");
 
             chart
                 .append("text")
                 .attr("x", ex)
-                .attr("y", margin.top - 8)
+                .attr("y", margin.top - 9)
                 .attr("text-anchor", "middle")
-                .attr("font-family", "sans-serif")
+                .attr("font-family", "Figtree, sans-serif")
                 .attr("font-size", 10)
-                .attr("font-weight", 700)
-                .attr("fill", "#c3d3e4")
+                .attr("font-weight", 600)
+                .attr("letter-spacing", 1)
+                .attr("fill", "#8693A4")
                 .text("ENTRY");
 
             const sx = x(lastIdx);
@@ -652,7 +955,7 @@ const SectorAlignment = ({ alignment, active }) => {
                 .attr("y", syStock + (stockAbove ? -10 : 10))
                 .attr("dominant-baseline", "middle")
                 .attr("text-anchor", "start")
-                .attr("font-family", "sans-serif")
+                .attr("font-family", "Figtree, sans-serif")
                 .attr("font-size", 11)
                 .attr("font-weight", 500)
                 .attr("fill", SECTOR_STOCK_COLOR)
@@ -664,7 +967,7 @@ const SectorAlignment = ({ alignment, active }) => {
                 .attr("y", syBenchmark + (stockAbove ? 10 : -10))
                 .attr("dominant-baseline", "middle")
                 .attr("text-anchor", "start")
-                .attr("font-family", "sans-serif")
+                .attr("font-family", "Figtree, sans-serif")
                 .attr("font-size", 11)
                 .attr("font-weight", 500)
                 .attr("fill", SECTOR_INDEX_COLOR)
@@ -683,184 +986,148 @@ const SectorAlignment = ({ alignment, active }) => {
     }, [active, alignment, hasData, benchmark]);
 
     if (isLoading) {
-        return (
-            <div className="flex-1 flex flex-col items-center justify-center py-8 gap-3">
-                <div className="w-5 h-5 border-2 border-[#3b82f6] border-t-transparent rounded-full animate-spin" />
-                <p className="text-[#5a7a9a] text-xs text-center max-w-[220px]">
-                    Comparing against Nifty 50 and your sector…
-                </p>
-            </div>
-        );
+        return <EmptyState spinner>Comparing against Nifty 50 and your sector…</EmptyState>;
     }
 
     if (isIndexFund) {
-        return (
-            <div className="flex-1 flex items-center justify-center py-8">
-                <p className="text-[#5a7a9a] text-xs text-center max-w-[240px]">{alignment.message}</p>
-            </div>
-        );
+        return <EmptyState>{alignment.message}</EmptyState>;
     }
 
     if (!hasData || !benchmark) {
         return (
-            <div className="flex-1 flex items-center justify-center py-8">
-                <p className="text-[#5a7a9a] text-xs text-center max-w-[220px]">
-                    Not enough history yet — sector alignment appears once there's price data on both sides of the
-                    entry point.
-                </p>
-            </div>
+            <EmptyState>
+                Not enough history yet — sector alignment appears once there's price data on both sides of the
+                entry point.
+            </EmptyState>
         );
     }
 
     // Alpha is deliberately not sign-flipped for sells: it answers "was the
     // move about the stock or the benchmark", not "was it good for you".
     const stockLeads = benchmark.currentAlpha >= 0;
+    const segment = (on) =>
+        `rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide transition-colors ${on ? "bg-[#1E2A38] text-white" : "text-[#748093] hover:text-white"
+        }`;
 
     return (
-        <div className="flex-1 flex flex-col">
-            <div className="flex items-center justify-between gap-2 mb-1">
-                <div className="flex items-center gap-2 min-w-0">
-                    <GitCompareArrows size={14} className="text-[#5a7a9a] shrink-0" />
-                    <span className="text-white text-[11px] font-bold uppercase tracking-wide">Sector Alignment</span>
-                </div>
-                {hasSector && (
-                    <div className="flex bg-[#0a141f] border border-[#1e3048] rounded-full p-0.5 shrink-0">
-                        <button
-                            onClick={() => hasNifty && setBenchmarkTab("nifty")}
-                            disabled={!hasNifty}
-                            className={`px-2 py-1 rounded-full text-[9px] font-bold uppercase tracking-wide transition-colors ${benchmarkTab === "nifty"
-                                ? "bg-[#1e3048] text-white"
-                                : "text-[#5a7a9a] hover:text-white disabled:opacity-40 disabled:hover:text-[#5a7a9a]"
-                                }`}
-                        >
-                            Nifty
-                        </button>
-                        <button
-                            onClick={() => setBenchmarkTab("sector")}
-                            className={`px-2 py-1 rounded-full text-[9px] font-bold uppercase tracking-wide transition-colors ${benchmarkTab === "sector" ? "bg-[#1e3048] text-white" : "text-[#5a7a9a] hover:text-white"
-                                }`}
-                        >
-                            Sector
-                        </button>
-                    </div>
-                )}
-            </div>
-            <p className="text-lg font-bold mb-3 text-[#c3d3e4]">
-                Stock {stockLeads ? "ahead of" : "behind"} {benchmark.name} by {Math.abs(Math.round(benchmark.currentAlpha * 10) / 10)}%
-            </p>
+        <div className="flex flex-1 flex-col">
+            <Read label="Sector read" text={benchmark.verdict} badges={badges} />
 
-            <div ref={containerRef} className="relative w-full h-[170px] mb-4">
-                <svg
-                    ref={svgRef}
-                    role="img"
-                    aria-label={`Chart comparing this stock to ${benchmark.name} before and after entry, both rebased to zero at the entry point`}
-                    className="block w-full h-full"
-                />
-            </div>
-
-            {benchmark.verdict && (
-                <div className="rounded-lg border border-[#1e3048] bg-[#0a141f] px-3.5 py-3">
-                    <p className="text-[#5a7a9a] text-[10px] uppercase tracking-widest font-semibold mb-1.5">Verdict</p>
-                    <p className="text-[#c3d3e4] text-xs leading-relaxed">{benchmark.verdict}</p>
+            <div className="px-5 pb-5 pt-4">
+                <div className="flex items-center justify-between gap-2">
+                    <SectionLabel>Sector alignment</SectionLabel>
+                    {hasSector && (
+                        <div className="flex shrink-0 rounded-full border border-[#2A3544] p-0.5">
+                            <button
+                                type="button"
+                                aria-pressed={benchmarkTab === "nifty"}
+                                disabled={!hasNifty}
+                                onClick={() => hasNifty && setBenchmarkTab("nifty")}
+                                className={`${segment(benchmarkTab === "nifty")} disabled:opacity-40`}
+                            >
+                                Nifty
+                            </button>
+                            <button
+                                type="button"
+                                aria-pressed={benchmarkTab === "sector"}
+                                onClick={() => setBenchmarkTab("sector")}
+                                className={segment(benchmarkTab === "sector")}
+                            >
+                                Sector
+                            </button>
+                        </div>
+                    )}
                 </div>
-            )}
+                <p className="mt-2 text-base font-semibold tracking-tight text-white">
+                    Stock {stockLeads ? "ahead of" : "behind"} {benchmark.name} by{" "}
+                    <span className="text-[#6FA3F2]">{Math.abs(Math.round(benchmark.currentAlpha * 10) / 10)}%</span>
+                </p>
+
+                <div ref={containerRef} className="relative mt-2 h-[130px] w-full">
+                    <svg
+                        ref={svgRef}
+                        role="img"
+                        aria-label={`Chart comparing this stock to ${benchmark.name} before and after entry, both rebased to zero at the entry point`}
+                        className="block h-full w-full"
+                    />
+                </div>
+            </div>
         </div>
     );
 };
 
 const TradeCard = ({ score, trade, activeTab, onTabChange, sectorAlignment }) => {
+    const [seen, setSeen] = useState({ scores: true });
     const isBuy = score.trade_type === "buy";
-    const badge = score.badge;
+    const badges = score.badges?.length ? score.badges : score.badge ? [score.badge] : [];
     const params = PARAM_KEYS.map((key) => ({ key, label: PARAM_LABELS[key], ...(score.params?.[key] ?? {}) }));
     const dateLabel = formatDateTime(score.date || trade?.Date);
+    const idPrefix = `trade-${score.trade_id ?? trade?.trade_id ?? String(score.date).replace(/\W/g, "")}-${score.trade_type}`;
+
+    const summaries = {
+        scores: `${PARAM_KEYS.length} factors`,
+        runtime: getRuntimeSummary(score.runtimeOutcome),
+        sector: getSectorSummary(sectorAlignment),
+    };
+
+    const handleTab = (key) => {
+        setSeen((s) => ({ ...s, [key]: true }));
+        onTabChange(key);
+    };
 
     return (
-        <div className="shrink-0 w-1/3 bg-[#0d1b2a] border border-[#1e3048] rounded-2xl p-5 hover:border-[#2a4a6a] transition-colors flex flex-col">
-            <div className="flex items-center justify-between mb-3">
+        <div className="flex w-1/3 min-w-[320px] max-w-[420px] shrink-0 flex-col overflow-hidden rounded-[6px] border border-[#243040] bg-[#0E141B] tabular-nums transition-colors hover:border-[#2E3C50]">
+            {/* Trade header */}
+            <div className="flex items-center justify-between px-5 pb-1 pt-3.5">
                 <div className="flex items-center gap-2.5">
                     <span
-                        className={`text-xs font-bold px-2.5 py-1 rounded-md ${isBuy ? "bg-emerald-500/15 text-emerald-400" : "bg-red-500/15 text-red-400"
+                        className={`rounded-md px-2 py-1 text-[11px] font-semibold tracking-wider ${isBuy ? "bg-[#10281F] text-[#4FD6A0]" : "bg-[#2A1519] text-[#F28B8B]"
                             }`}
                     >
                         {score.trade_type?.toUpperCase()}
                     </span>
-                    <span className="text-white text-lg font-bold">₹{score.price}</span>
+                    <span className="text-lg font-semibold tracking-tight text-[#E8ECF2]">₹{score.price}</span>
                 </div>
-                <span className="text-[#5a7a9a] text-xs">{trade?.qty ? `${trade.qty} qty` : ""}</span>
+                <span className="text-[13px] text-[#8693A4]">{trade?.qty ? `${trade.qty} qty` : ""}</span>
             </div>
 
-            <div className="flex items-center justify-between mb-3">
-                <div className="flex items-baseline gap-1">
-                    <span className="text-3xl font-bold" style={{ color: getScoreColor(score.overall) }}>
-                        {score.overall}
-                    </span>
-                    <span className="text-[#5a7a9a] text-sm">/100</span>
+            {/* Score + signal badges */}
+            <div className="flex items-start justify-between gap-4 px-5 pt-4">
+                <div className="shrink-0">
+                    <div className="flex items-baseline">
+                        <span
+                            className="text-[44px] font-semibold leading-[0.9] tracking-[-0.04em]"
+                            style={{ color: getScoreColor(score.overall) }}
+                        >
+                            {score.overall}
+                        </span>
+                        <span className="ml-1.5 text-sm text-[#8693A4]">/ 100</span>
+                    </div>
+                    {dateLabel && <p className="mt-2 text-xs text-[#8693A4]">{dateLabel}</p>}
                 </div>
-                {dateLabel && <span className="text-[#5a7a9a] text-[11px]">{dateLabel}</span>}
+                {badges.length > 0 && (
+                    <div className="flex min-w-0 flex-col items-end gap-2">
+                        {badges.map((b, i) => (
+                            <BadgePill key={i} badge={b} variant="solid" />
+                        ))}
+                    </div>
+                )}
             </div>
 
-            <div className="flex flex-wrap gap-1.5 mb-3 min-h-[26px]">
-                {(score.badges?.length ? score.badges : [badge]).map((b, i) => (
-                    <BadgePill key={i} badge={b} size="lg" />
-                ))}
+            <FacetTabs active={activeTab} onChange={handleTab} summaries={summaries} seen={seen} idPrefix={idPrefix} />
+
+            <div id={`${idPrefix}-panel`} role="tabpanel" aria-labelledby={`${idPrefix}-tab-${activeTab}`} className="flex flex-1 flex-col">
+                {activeTab === "scores" && (
+                    <>
+                        <Read label="Score read" text={score.verdict} badges={badges} />
+                        <ScoreRows params={params} idPrefix={idPrefix} />
+                    </>
+                )}
+                {activeTab === "runtime" && <RuntimeOutcome runtime={score.runtimeOutcome} badges={badges} />}
+                {activeTab === "sector" && (
+                    <SectorAlignment alignment={sectorAlignment} active={activeTab === "sector"} badges={badges} />
+                )}
             </div>
-
-            <div className="flex bg-[#0a141f] border border-[#1e3048] rounded-lg p-1 mb-4">
-                <button
-                    onClick={() => onTabChange("scores")}
-                    className={`flex-1 text-[10px] font-bold uppercase tracking-wide py-1.5 rounded-md transition-colors ${activeTab === "scores" ? "bg-[#1e3048] text-white" : "text-[#5a7a9a] hover:text-white"
-                        }`}
-                >
-                    Scores
-                </button>
-                <button
-                    onClick={() => onTabChange("runtime")}
-                    className={`flex-1 text-[10px] font-bold uppercase tracking-wide py-1.5 rounded-md leading-tight transition-colors ${activeTab === "runtime" ? "bg-[#1e3048] text-white" : "text-[#5a7a9a] hover:text-white"
-                        }`}
-                >
-                    Runtime
-                </button>
-                <button
-                    onClick={() => onTabChange("sector")}
-                    className={`flex-1 text-[10px] font-bold uppercase tracking-wide py-1.5 rounded-md leading-tight transition-colors ${activeTab === "sector" ? "bg-[#1e3048] text-white" : "text-[#5a7a9a] hover:text-white"
-                        }`}
-                >
-                    Sector
-                </button>
-            </div>
-
-            {activeTab === "scores" && (
-                <div className="flex flex-col gap-2.5">
-                    {params.map((p) => (
-                        <div key={p.key} className="flex items-start gap-5">
-                            <span className="text-[#5a7a9a] text-[11px] w-12 shrink-0 pt-0.5">{p.label}</span>
-                            <div className="flex-1 min-w-0">
-                                <div className="bg-[#0f1923] rounded-full h-1 overflow-hidden mb-1">
-                                    <div
-                                        className={`h-1 rounded-full ${barClass(p.score ?? 0, p.max ?? 1)}`}
-                                        style={{ width: `${((p.score ?? 0) / (p.max ?? 1)) * 100}%` }}
-                                    />
-                                </div>
-                                <p className="text-[#5a7a9a] text-[10px] leading-snug">{p.comment}</p>
-                            </div>
-                            <span className="text-white text-xs font-semibold w-6 text-right shrink-0">{p.score ?? 0}</span>
-                        </div>
-                    ))}
-                </div>
-            )}
-
-            {activeTab === "runtime" && <RuntimeOutcome runtime={score.runtimeOutcome} />}
-
-            {activeTab === "sector" && (
-                <SectorAlignment alignment={sectorAlignment} active={activeTab === "sector"} />
-            )}
-
-            {activeTab === "scores" && score.verdict && (
-                <div className="mt-4 rounded-lg border border-[#1e3048] bg-[#0a141f] px-3.5 py-3">
-                    <p className="text-[#5a7a9a] text-[10px] uppercase tracking-widest font-semibold mb-1.5">Verdict</p>
-                    <p className="text-[#c3d3e4] text-xs leading-relaxed">{score.verdict}</p>
-                </div>
-            )}
         </div>
     );
 };
@@ -1052,7 +1319,7 @@ const ScorePanel = ({ isDemo = false, trades = [], priceData = [] }) => {
     return (
         <div
             className="w-full bg-[#080f17] border-t border-[#1e3048] rounded-b-xl overflow-hidden"
-            style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+            style={{ fontFamily: "'Figtree', sans-serif" }}
         >
             <style>{FONT_IMPORT}</style>
 
