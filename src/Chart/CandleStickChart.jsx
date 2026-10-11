@@ -12,38 +12,7 @@ import ENV from "../config";
 import { colors, config, getCursorPoint, parseDate, modifyAnnotationEnd, createToolsBtns } from './CandleStickChartUtils.jsx';
 import { placeWithoutOverlap, drawBrushGradient } from './Utils';
 
-/**
- * CandleStickChart
- * ------------------------------------------------------------------
- * Refactor goals vs the previous version:
- *   1. PERFORMANCE
- *      - Cache the root <svg> D3 selection instead of re-querying the
- *        DOM by id string dozens of times per interaction.
- *      - Throttle continuous input (pan drag / wheel zoom) to one
- *        redraw per animation frame instead of one redraw per event.
- *      - Avoid recomputing expensive derived series (RSI/EMA) unless
- *        the underlying dataset actually changed.
- *   2. STRUCTURE
- *      - Grouped into clearly commented sections: layout, scales,
- *        axes, series rendering, overlays, interaction, brush/PnL,
- *        sharing, and public API.
- *      - Small single-purpose private methods instead of long
- *        monolithic ones.
- *   3. MOBILE RESPONSIVENESS
- *      - Central `#isMobile()` check driven by the chart's own
- *        rendered width (not just window size), used consistently
- *        across padding, font sizes, tick counts, touch target
- *        sizes, and tooltip placement.
- *      - Tooltip and PnL/brush handles get larger hit targets and
- *        clamp themselves inside the viewport on small screens.
- *   4. BUGFIXES carried over from the previous implementation
- *      - Removed duplicate `getChartMode()` definition.
- *      - Fixed the horizontal crosshair line's x2 attribute (was
- *        incorrectly using svgHeight instead of svgWidth).
- */
 class CandleStickChart {
-
-  // ── Core state ──────────────────────────────────────────
   #colors;
   #config;
   #maxPrice;
@@ -74,7 +43,7 @@ class CandleStickChart {
   #annotationsData = [];
   #theme = null;
   #annotationCache = new Map();
-  #isPnLWindowClosed = false;
+  #isPnLWindowClosed = true;
   #lineData = [];
   #rightOffsetFactor = 0.40;
   #snrLevels = [];
@@ -1735,12 +1704,29 @@ class CandleStickChart {
 
   #handleMouseUp() {
     this.#isMouseDown = false;
+
     if (this.#mode === 'zoom') {
       this.#handleZoom();
       this.#zoomPoint1 = 0;
       this.#zoomPoint2 = 0;
     } else if (this.#mode === 'pan') {
-      this.#panTargetDate = 0;
+      // Process the last queued pan update before clearing its anchor.
+      if (this.#panRAF) {
+        cancelAnimationFrame(this.#panRAF);
+        this.#panRAF = null;
+      }
+
+      if (
+        this.#pendingPanLocation != null &&
+        Number.isFinite(this.#panTargetDate)
+      ) {
+        this.#computePan(this.#pendingPanLocation);
+        this.#pendingPanLocation = null;
+        this.draw();
+      }
+
+      this.#pendingPanLocation = null;
+      this.#panTargetDate = null;
     }
   }
 

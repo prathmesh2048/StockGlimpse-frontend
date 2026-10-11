@@ -565,6 +565,7 @@ const SOLID_BADGE_STYLES = {
     green: "bg-[#18B88A] text-[#04130D]",
     yellow: "bg-[#F2C14E] text-[#1A1405]",
     red: "bg-[#D63A3F] text-white",
+    blue: "bg-[#60A5FA] text-[#071525]",
 };
 
 // variant="solid" is the signal badge on the trade card.

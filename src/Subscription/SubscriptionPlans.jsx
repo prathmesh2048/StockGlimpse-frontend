@@ -1,139 +1,180 @@
-import { React, useId } from 'react';
-import { Check } from 'lucide-react';
-import Navbar from '../Navbar/Navbar';
+import React, { useState } from "react";
+import { Check } from "lucide-react";
+import Navbar from "../Navbar/Navbar";
 import axios from "axios";
-import ENV from '../config';
+import ENV from "../config";
 
 const loadRazorpay = () =>
-    new Promise((resolve) => {
-        const script = document.createElement("script");
-        script.src = "https://checkout.razorpay.com/v1/checkout.js";
-        script.onload = () => resolve(true);
-        script.onerror = () => resolve(false);
-        document.body.appendChild(script);
-    });
+  new Promise((resolve) => {
+    if (window.Razorpay) return resolve(true);
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
 
+const FEATURES = [
+  "Unlimited trade analysis",
+  "A score for every buy and sell, with the reasons",
+  "Sector and Nifty context at entry",
+  "Drawdown and peak after every trade",
+  "Pulse dashboard: your mistakes and habits, in rupees",
+  "Support and resistance levels, and candle patterns",
+  "Charts with RSI, EMAs, volume and drawing tools",
+  "Notes on every trade",
+  "Shareable analysis images",
+];
+
+const PLANS = [
+  {
+    id: "monthly",
+    name: "Monthly",
+    amount: 99,
+    was: "₹199",
+    now: "₹99",
+    unit: "/month",
+    line: "Start for less than a cup of coffee. No big upfront payment.",
+    cta: "Start for ₹99",
+  },
+  {
+    id: "yearly",
+    name: "Yearly",
+    amount: 999,
+    was: "₹1,999",
+    now: "₹999",
+    unit: "/year",
+    line: "Just ₹83 a month, less than a movie ticket. Save ₹189.",
+    cta: "Get Yearly Access",
+    featured: true,
+  },
+];
+
+const auth = () => ({
+  headers: {
+    Authorization: `Bearer ${localStorage.getItem("jwtToken")}`,
+    "Content-Type": "application/json",
+  },
+});
 
 export default function SubscriptionPlans() {
+  const [loadingPlan, setLoadingPlan] = useState(null);
 
-    const orderId = useId();
+  const handlePayment = async (plan) => {
+    if (loadingPlan) return;
+    setLoadingPlan(plan.id);
 
-    const handlePayment = async () => {
-        const loaded = await loadRazorpay();
-        if (!loaded) return alert("Razorpay SDK failed");
+    const loaded = await loadRazorpay();
+    if (!loaded) {
+      setLoadingPlan(null);
+      return alert("Couldn't load the payment window. Please check your connection and try again.");
+    }
 
-        let res;
+    let res;
+    try {
+      // The backend should price the order from `plan`, not trust `amount` from the browser.
+      res = await axios.post(
+        `${ENV.BASE_API_URL}/api/razorpay_order/`,
+        { amount: plan.amount, plan: plan.id },
+        auth()
+      );
+    } catch (err) {
+      setLoadingPlan(null);
+      return alert(err.response?.data?.detail || "Something went wrong");
+    }
+
+    const data = res.data;
+    const rzp = new window.Razorpay({
+      key: data.key,
+      amount: data.amount,
+      currency: data.currency,
+      order_id: data.orderId,
+      name: "Tradeye",
+      description: `${plan.name} plan`,
+      modal: { ondismiss: () => setLoadingPlan(null) },
+      handler: async (response) => {
         try {
-            res = await axios.post(
-                `${ENV.BASE_API_URL}/api/razorpay_order/`,
-                { amount: 49 },
-                {
-                    headers: {
-                        Authorization: `Bearer ${localStorage.getItem("jwtToken")}`,
-                        "Content-Type": "application/json",
-                    },
-                }
-            );
+          await axios.post(`${ENV.BASE_API_URL}/api/razorpay_callback/`, response, auth());
+          window.location.href = "/";
         } catch (err) {
-            return alert(err.response?.data?.detail || "Something went wrong");
+          setLoadingPlan(null);
+          alert("Your payment went through but we couldn't activate your plan yet. Please contact support with your payment ID: " + response.razorpay_payment_id);
         }
+      },
+    });
+    rzp.open();
+  };
 
-        const data = res.data;
+  return (
+    <>
+      <Navbar />
+      <div className="min-h-screen bg-slate-50 px-6 py-4 md:py-20 antialiased">
+        <div className="mx-auto max-w-4xl">
+          <div className="mx-auto max-w-xl text-center">
+            <h1 className="text-3xl md:text-[42px] md:leading-[1.15] font-extrabold tracking-tight text-slate-900">
+              Stop repeating the mistakes that cost you money.
+            </h1>
+          </div>
 
-        const options = {
-            key: data.key,
-            amount: data.amount,
-            currency: data.currency,
-            order_id: data.orderId,
-            name: "StockGlimpse",
-            handler: async function (response) {
-                await axios.post(
-                    `${ENV.BASE_API_URL}/api/razorpay_callback/`,
-                    response,
-                    {
-                        headers: {
-                            Authorization: `Bearer ${localStorage.getItem("jwtToken")}`,
-                            "Content-Type": "application/json",
-                        },
-                    }
-                );
-                window.location.href = "/";
-            },
-        };
+          <div className="mt-5 grid gap-6 md:grid-cols-2 md:items-center">
+            {PLANS.map((plan) => (
+              <div
+                key={plan.id}
+                className={`relative flex flex-col rounded-[14px] bg-white ${
+                  plan.featured
+                    ? "overflow-hidden border-2 border-slate-900 px-9 pb-9 pt-11 shadow-[0_16px_48px_rgba(17,24,39,0.12)]"
+                    : "border border-slate-200 p-8 shadow-[0_12px_40px_rgba(17,24,39,0.06)]"
+                }`}
+              >
+                {plan.featured && (
+                  <div
+                    className="absolute right-0 top-0 bg-slate-900 py-2 pl-6 pr-4 text-[11px] font-bold tracking-widest text-white"
+                    style={{ clipPath: "polygon(0 0, 100% 0, 100% 100%, 12px 100%, 0 calc(100% - 12px))" }}
+                  >
+                    BEST VALUE
+                  </div>
+                )}
 
-        const rzp = new window.Razorpay(options);
-        rzp.open();
-    };
+                <div className="text-lg font-bold text-slate-900">{plan.name}</div>
 
-    return (
-        <>
-            <Navbar />
-            <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6 antialiased selection:bg-indigo-100">
-                <div className="w-full max-w-xl">
-                    <div className="bg-white rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.05)] border border-slate-100 overflow-hidden transition-all duration-300 hover:shadow-[0_30px_60px_rgba(0,0,0,0.08)]">
-                        <div className="p-8 md:p-10 text-center">
-
-                            <h2 className="text-3xl font-extrabold text-slate-900 mb-4">
-                                Unlimited. Simple. Powerful.
-                            </h2>
-
-                            <div className="mb-6 space-y-1">
-                                <p className="text-md text-emerald-600 font-semibold mt-2">
-                                    ⚡ Unlock in 5 seconds. Instant access ⚡
-                                </p>
-                            </div>
-
-                            {/* Feature list — 2 columns */}
-                            <div className="grid grid-cols-2 gap-x-8 gap-y-4 mb-10 text-left">
-
-                                {[
-                                    "Unlimited trade visualizations",
-                                    "AI trade scoring",
-                                    "AI Levels — S/R detection",
-                                    "Analytics & score trends",
-                                    "Candle pattern recognition",
-                                    "Unlimited journaling & notes",
-                                ].map((feature, index) => (
-                                    <div key={index} className="flex items-start gap-2">
-                                        <div className="flex-shrink-0 w-4 h-4 rounded-full bg-emerald-100 flex items-center justify-center mt-0.5">
-                                            <Check className="w-3 h-3 text-emerald-600" strokeWidth={3} />
-                                        </div>
-                                        <span className="text-slate-800 text-sm font-medium leading-snug">
-                                            {feature}
-                                        </span>
-                                    </div>
-                                ))}
-                            </div>
-
-                            <div className="mb-8">
-                                <div className="flex items-center justify-center gap-3 mb-1">
-                                    <span className="text-2xl text-slate-300 line-through font-medium">₹99</span>
-                                    <span className="text-6xl font-black text-slate-900 tracking-tighter">₹49</span>
-                                </div>
-                                <p className="text-emerald-600 font-bold text-sm uppercase tracking-wider">
-                                    Limited-time launch offer
-                                </p>
-                            </div>
-
-                            <div className="mb-8">
-                                <p className="text-slate-900 font-semibold text-sm">
-                                    Built for serious traders. Priced for everyone.
-                                </p>
-                            </div>
-
-                            <button
-                                onClick={handlePayment}
-                                className="w-full py-4 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-2xl transition-all duration-200 transform hover:scale-[1.02] active:scale-[0.98] shadow-lg shadow-slate-200 text-lg">
-                                Unlock Unlimited Access
-                            </button>
-
-                            <p className="mt-4 text-slate-400 text-xs">
-                                · Secure checkout
-                            </p>
-                        </div>
-                    </div>
+                <div className="mt-3 flex items-baseline gap-2.5">
+                  <span className="text-[22px] font-medium text-slate-300 line-through">{plan.was}</span>
+                  <span className="text-6xl font-black leading-none tracking-tighter text-slate-900">{plan.now}</span>
+                  <span className="text-lg text-slate-500">{plan.unit}</span>
                 </div>
-            </div>
-        </>
-    );
+
+                <div className="mt-3 text-xs font-bold uppercase tracking-[0.12em] text-emerald-700">
+                  Limited-time launch offer
+                </div>
+                <p className="mt-3 text-[15px] font-semibold text-slate-700">{plan.line}</p>
+
+                <ul className="my-5 space-y-2.5">
+                  {FEATURES.map((f) => (
+                    <li key={f} className="flex items-start gap-2.5 text-sm leading-snug text-slate-600">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" strokeWidth={2} />
+                      {f}
+                    </li>
+                  ))}
+                </ul>
+
+                <button
+                  onClick={() => handlePayment(plan)}
+                  disabled={!!loadingPlan}
+                  className={`mt-auto w-full rounded-2xl border-2 border-slate-900 py-4 text-lg font-bold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 ${
+                    plan.featured
+                      ? "bg-slate-900 text-white hover:bg-slate-800"
+                      : "bg-white text-slate-900 hover:bg-slate-50"
+                  }`}
+                >
+                  {loadingPlan === plan.id ? "Opening checkout..." : plan.cta}
+                </button>
+              </div>
+            ))}
+          </div>
+
+          <p className="mt-10 text-center text-sm text-slate-500">Secure checkout. Instant access.</p>
+        </div>
+      </div>
+    </>
+  );
 }

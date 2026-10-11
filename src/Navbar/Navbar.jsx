@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation, Link } from "react-router-dom";
-import { Menu, X, ArrowRight } from "lucide-react";
+import { Menu, X, ArrowRight, Coins } from "lucide-react";
 import useUser from "../hooks/useUser";
 import { clearToken } from "../utils/auth";
 
@@ -23,17 +23,10 @@ const Navbar = ({ isLoggedIn = false, isLandingPage = false }) => {
     setLoggedIn(!!user);
   }, [user]);
 
-  // Whenever we land on "/" with a hash in the URL, scroll to that section.
-  // This covers both cases: clicking the link while already on the homepage
-  // (hash changes, pathname doesn't) and navigating from another page
-  // (pathname changes to "/", hash arrives with it).
   useEffect(() => {
     if (location.pathname !== "/" || !location.hash) return;
 
-    const id = location.hash.slice(1); // "#contact" -> "contact"
-    // Small delay lets the homepage's sections actually mount/render
-    // before we try to scroll to one of them, especially right after
-    // navigating in from a different route.
+    const id = location.hash.slice(1);
     const timer = setTimeout(() => {
       document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
     }, 150);
@@ -94,23 +87,50 @@ const Navbar = ({ isLoggedIn = false, isLandingPage = false }) => {
             )}
           </div>
 
-          {/* Desktop Right CTA */}
-          <div className="hidden md:flex items-center justify-end w-48">
+          {/* Desktop Right */}
+          <div className="hidden md:flex items-center justify-end gap-5">
+            {loggedIn && (
+              <div
+                className="flex items-center gap-1.5 text-sm font-medium text-slate-300"
+                title={user?.has_unlimited_coins ? "Unlimited coins" : `${user?.coins ?? 0} coins remaining`}
+              >
+                <Coins className="h-4 w-4 text-yellow-400" />
+                <span>
+                  {user?.has_unlimited_coins ? "∞" : user?.coins ?? 0}
+                </span>
+              </div>
+            )}
+
             <button
               onClick={() => navigate(loggedIn ? "/select-broker" : "/signup")}
-              className="bg-[#0052FF] hover:bg-blue-600 px-5 py-2.5 rounded-full text-white text-sm font-semibold flex items-center gap-2 transition-colors"
+              className="flex items-center gap-2 rounded-full bg-[#0052FF] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-600"
             >
-              Start Free <ArrowRight className="w-4 h-4" />
+              Start Free
+              <ArrowRight className="h-4 w-4" />
             </button>
           </div>
 
           {/* Mobile toggle */}
-          <button
-            onClick={() => setOpen(!open)}
-            className="md:hidden text-slate-300"
-          >
-            {open ? <X /> : <Menu />}
-          </button>
+          <div className="md:hidden flex items-center gap-4">
+            {loggedIn && (
+              <div
+                className="flex items-center gap-1.5 text-sm font-medium text-slate-300"
+                title={user?.has_unlimited_coins ? "Unlimited coins" : `${user?.coins ?? 0} coins`}
+              >
+                <Coins className="h-4 w-4 text-yellow-400" />
+                <span>
+                  {user?.has_unlimited_coins ? "∞" : user?.coins ?? 0}
+                </span>
+              </div>
+            )}
+
+            <button
+              onClick={() => setOpen(!open)}
+              className="text-slate-300"
+            >
+              {open ? <X /> : <Menu />}
+            </button>
+          </div>
         </div>
 
         {/* Mobile menu */}
