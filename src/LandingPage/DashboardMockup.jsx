@@ -65,19 +65,39 @@ const DashboardMockup = () => {
     return minY - ((price - minP) / (maxP - minP)) * (minY - maxY);
   };
 
-  const overallScore = 95;
+  // ---- Overall read (replaces Trade Score) ----
+  const overallScore = 73;
+  const overallVerdict = 'Strong entry, slightly early exit.';
 
   const radius = 34;
   const circumference = 2 * Math.PI * radius;
   const progress = circumference * (1 - overallScore / 100);
 
-  const metrics = [
-    { label: 'TREND', value: 29, max: 30, color: 'bg-[#10B981]' },
-    { label: 'MOMENTUM', value: 20, max: 20, color: 'bg-[#10B981]' },
-    { label: 'VOLUME', value: 14, max: 15, color: 'bg-[#10B981]' },
-    { label: 'S/R PLACEMENT', value: 23, max: 25, color: 'bg-[#10B981]' },
-    { label: 'CANDLE PATTERN', value: 9, max: 10, color: 'bg-[#F59E0B]' },
-  ];
+  // ---- Sector alignment (replaces the parameter bars) ----
+  const sector = {
+    stockReturn: 4.6,
+    niftyReturn: 2.9,
+    lead: 1.7,
+    entryIndex: 6,
+  };
+
+  // Builds a smooth-ish line that starts at 0 and ends exactly at `end` (%)
+  const buildSectorLine = (end, amp, phase) => {
+    const n = 24;
+    const pts = [];
+    for (let i = 0; i < n; i++) {
+      const v =
+        end * Math.pow(i / (n - 1), 1.1) +
+        amp * Math.sin(i * 0.9 + phase) * Math.sin((Math.PI * i) / (n - 1));
+      pts.push([6 + i * 5.4, 66 - v * 10.5]);
+    }
+    const d = 'M' + pts.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L');
+    return { d, end: pts[pts.length - 1] };
+  };
+
+  const stockLine = buildSectorLine(sector.stockReturn, 1.0, 0);
+  const niftyLine = buildSectorLine(sector.niftyReturn, 0.7, 2);
+  const entryX = 6 + sector.entryIndex * 5.4;
 
   return (
     <div className="w-full max-w-[px] bg-[#0A0E1A] border border-slate-800/80 rounded-2xl p-6 shadow-2xl font-sans text-slate-300 select-none">
@@ -288,10 +308,16 @@ const DashboardMockup = () => {
       {/* Bottom 3 Cards (Equal Height & Perfect Padding) */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
 
-        {/* Card 1: Overall Score */}
-        <div className="bg-[#111726] rounded-xl p-5 flex flex-col items-center justify-center border border-slate-800/80 min-h-[130px]">
-          <div className="relative w-20 h-20 mb-3 flex items-center justify-center">
-            <svg className="w-full h-full transform -rotate-90">
+        {/* Card 1: Overall Read */}
+        <div className="bg-[#111726] rounded-xl p-4 flex flex-col items-center justify-center text-center border border-slate-800/80 min-h-[160px]">
+          <h4 className="text-[11px] font-bold text-slate-300 tracking-wider uppercase">OVERALL READ</h4>
+          <div className="relative w-[72px] h-[72px] my-2.5 flex items-center justify-center">
+            <svg
+              className="w-full h-full transform -rotate-90"
+              viewBox="0 0 80 80"
+              role="img"
+              aria-label={`Score ${overallScore} out of 100`}
+            >
               <circle cx="40" cy="40" r="34" fill="transparent" stroke="#1E293B" strokeWidth="6" />
               <circle
                 cx="40"
@@ -305,37 +331,46 @@ const DashboardMockup = () => {
                 strokeLinecap="round"
               />
             </svg>
-            <div className="absolute flex flex-col items-center justify-center">
-              <span className="text-2xl font-bold text-white leading-none">{overallScore}</span>
-              <span className="text-[10px] text-slate-400 font-medium mt-0.5">/100</span>
-            </div>
+            <span className="absolute text-2xl font-bold text-white leading-none">{overallScore}</span>
           </div>
-          <span className="text-[11px] font-bold tracking-wider text-slate-300">TRADE SCORE</span>
+          <p className="text-[11px] font-bold text-slate-200 leading-snug max-w-[150px]">
+            {overallVerdict}
+          </p>
         </div>
 
-        {/* Card 2: Metrics Bars */}
-        <div className="bg-[#111726] rounded-xl p-4 border border-slate-800/80 flex flex-col justify-between min-h-[160px]">
-          {metrics.map((m) => {
-            const pct = (m.value / m.max) * 100;
+        {/* Card 2: Sector Alignment */}
+        <div className="bg-[#111726] rounded-xl p-4 border border-slate-800/80 flex flex-col min-h-[160px]">
+          <h4 className="text-[11px] font-bold text-slate-300 tracking-wider uppercase">SECTOR ALIGNMENT</h4>
+          <svg
+            viewBox="0 0 190 84"
+            className="w-full h-auto mt-auto"
+            role="img"
+            aria-label={`Stock up ${sector.stockReturn} percent versus Nifty 50 up ${sector.niftyReturn} percent`}
+          >
+            {/* Entry marker */}
+            <line x1={entryX} y1="6" x2={entryX} y2="80" stroke="#2A3448" strokeDasharray="3 4" />
 
-            return (
-              <div key={m.label} className="space-y-1">
-                <div className="flex justify-between text-[10px] font-bold mb-1">
-                  <span className="text-slate-400 tracking-wide">{m.label}</span>
-                  <span className="text-slate-300">
-                    {m.value}/{m.max}
-                  </span>
-                </div>
+            {/* Nifty 50 (dashed grey) */}
+            <path d={niftyLine.d} fill="none" stroke="#8B98AE" strokeWidth="1.5" strokeDasharray="4 4" />
 
-                <div className="h-1 w-full bg-slate-800 rounded-full overflow-hidden">
-                  <div
-                    className={`h-full ${m.color} rounded-full`}
-                    style={{ width: `${pct}%` }}
-                  />
-                </div>
-              </div>
-            );
-          })}
+            {/* Stock (solid blue) */}
+            <path
+              d={stockLine.d}
+              fill="none"
+              stroke="#5B9BFF"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+
+            {/* End labels */}
+            <text x={stockLine.end[0] + 7} y={stockLine.end[1] - 1} fill="#5B9BFF" fontSize="10.5" fontWeight="600">
+              Stock +{sector.stockReturn}%
+            </text>
+            <text x={niftyLine.end[0] + 7} y={niftyLine.end[1] + 13} fill="#8B98AE" fontSize="10.5" fontWeight="600">
+              Nifty +{sector.niftyReturn}%
+            </text>
+          </svg>
         </div>
 
         {/* Card 3: Trade Note */}
