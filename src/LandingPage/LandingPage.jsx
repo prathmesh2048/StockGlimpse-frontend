@@ -21,7 +21,7 @@ const LandingPage = () => {
     <div className="bg-[#020617] min-h-screen">
       <Navbar isLoggedIn={isLoggedIn} isLandingPage={true} />
       <Hero isLoggedIn={isLoggedIn} />
-      <ProductDemo videoSrc="videos/output.mp4" posterSrc="images/product_demo.jpeg" />
+      <ProductDemo videoSrc="https://kgpcpncvbgjocugaugig.supabase.co/storage/v1/object/public/tradeye-public-assets/output.mp4" posterSrc="images/product_demo.jpeg" />
       <SecuritySection />
       <HowItWorks />
       <FAQSection />

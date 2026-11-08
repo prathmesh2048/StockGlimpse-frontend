@@ -1,43 +1,72 @@
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import { createContext, useState, useEffect } from 'react';
-import LandingPage from './LandingPage/LandingPage';
-import AuthCallback from './AuthRedirect/AuthCallback';
-import LoginPage from './Login/LoginPage';
-import SignupPage from './Login/SignupPage';
-import ForgotPasswordPage from './Login/ForgotPasswordPage';
-import ResetPasswordPage from './Login/ResetPasswordPage';
-import ChartScreen from './Chart/ChartScreen';
-import DashBoard from './ChartDashboards/Dashboard';
-import FileUpload from './Onboarding/FileUpload';
-import SelectBroker from './Onboarding/SelectBroker';
-import Profile from './profile/Profile';
-import History from './History/History';
-import SubscriptionPlans from './Subscription/SubscriptionPlans';
-import Analytics from './Analytics/analytics';
-import DemoChart from './Demo/Demo';
+import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { createContext, useState, useEffect, lazy, Suspense } from "react";
+
+// 1. Critical Public Pages (Loaded immediately to prevent visual delays)
+import LandingPage from "./LandingPage/LandingPage";
+import LoginPage from "./Login/LoginPage";
+import SignupPage from "./Login/SignupPage";
+
+// 2. Heavy Application & Dashboard Screens (Lazy-loaded on demand)
+const ChartScreen = lazy(() => import("./Chart/ChartScreen"));
+const DashBoard = lazy(() => import("./ChartDashboards/Dashboard"));
+const FileUpload = lazy(() => import("./Onboarding/FileUpload"));
+const SelectBroker = lazy(() => import("./Onboarding/SelectBroker"));
+const Profile = lazy(() => import("./profile/Profile"));
+const History = lazy(() => import("./History/History"));
+const SubscriptionPlans = lazy(
+  () => import("./Subscription/SubscriptionPlans"),
+);
+const Analytics = lazy(() => import("./Analytics/analytics"));
+const DemoChart = lazy(() => import("./Demo/Demo"));
+
+// 3. Lightweight Auth Utility Pages (Lazy-loaded on demand)
+const AuthCallback = lazy(() => import("./AuthRedirect/AuthCallback"));
+const ForgotPasswordPage = lazy(() => import("./Login/ForgotPasswordPage"));
+const ResetPasswordPage = lazy(() => import("./Login/ResetPasswordPage"));
+
+// A simple loading skeleton used while a heavy dashboard route chunk downloads
+const PageLoader = () => (
+  <div
+    style={{
+      display: "flex",
+      justifyContent: "center",
+      alignItems: "center",
+      height: "100vh",
+      fontFamily: "sans-serif",
+    }}
+  >
+    <div>Loading application...</div>
+  </div>
+);
 
 function App() {
   return (
-      <Router>
+    <Router>
+      <Suspense fallback={<PageLoader />}>
         <Routes>
+          {/* Main Entry Points */}
           <Route path="/" element={<LandingPage />} />
-          <Route path="/chart-screen" element={<ChartScreen />} /> 
           <Route path="/login" element={<LoginPage />} />
           <Route path="/signup" element={<SignupPage />} />
-          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-          <Route path="/reset-password" element={<ResetPasswordPage />} />
-          <Route path="/auth/callback" element={<AuthCallback />} />
+
+          {/* Heavy Functional Application Routes */}
+          <Route path="/chart-screen" element={<ChartScreen />} />
           <Route path="/temp" element={<DashBoard />} />
           <Route path="/demo" element={<DemoChart />} />
           <Route path="/history" element={<History />} />
           <Route path="/upload-file" element={<FileUpload />} />
           <Route path="/select-broker" element={<SelectBroker />} />
-          <Route path="/profile" element={<Profile/>} />
-          <Route path="/pricing" element={<SubscriptionPlans/>} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/pricing" element={<SubscriptionPlans />} />
           <Route path="/analytics" element={<Analytics />} />
-        </Routes>
-      </Router>
 
+          {/* Auth Flow Utilities */}
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/auth/callback" element={<AuthCallback />} />
+        </Routes>
+      </Suspense>
+    </Router>
   );
 }
 
