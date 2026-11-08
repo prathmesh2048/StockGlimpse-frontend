@@ -21,7 +21,7 @@ const LandingPage = () => {
     <div className="bg-[#020617] min-h-screen">
       <Navbar isLoggedIn={isLoggedIn} isLandingPage={true} />
       <Hero isLoggedIn={isLoggedIn} />
-      <ProductDemo videoSrc="videos/output.mp4" posterSrc="images/product_demo.png" />
+      <ProductDemo videoSrc="videos/output.mp4" posterSrc="images/product_demo.jpeg" />
       <SecuritySection />
       <HowItWorks />
       <FAQSection />
