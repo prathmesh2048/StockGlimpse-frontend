@@ -72,7 +72,7 @@ const LoginPage = () => {
                 />
             )}
             <div className="login-container">
-                <h2 className="login-title">Login to Stock Glimpse</h2>
+                <h2 className="login-title">Login to Tradeye</h2>
                 <form onSubmit={handleLogin} className="login-form">
                     <div className="input-group">
                         <label htmlFor="email">Email</label>

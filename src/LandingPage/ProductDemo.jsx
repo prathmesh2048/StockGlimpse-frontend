@@ -10,9 +10,6 @@ import { Play, Pause, Volume2, VolumeX, Maximize, RotateCcw } from 'lucide-react
  * - Pauses when it scrolls out of view
  * - Custom play/pause, scrubber, time, mute, fullscreen
  * - Keyboard accessible, respects prefers-reduced-motion for autoplay
- *
- * Usage:
- *   <ProductDemoSection videoSrc="/demo.mp4" posterSrc="/demo-poster.jpg" />
  */
 
 function formatTime(seconds) {

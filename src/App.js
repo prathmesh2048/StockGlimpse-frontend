@@ -6,6 +6,12 @@ import LandingPage from "./LandingPage/LandingPage";
 import LoginPage from "./Login/LoginPage";
 import SignupPage from "./Login/SignupPage";
 
+import {
+  PrivacyPolicy,
+  TermsAndConditions,
+  RefundPolicy,
+} from "./Legal/LegalPages";
+
 // 2. Heavy Application & Dashboard Screens (Lazy-loaded on demand)
 const ChartScreen = lazy(() => import("./Chart/ChartScreen"));
 const DashBoard = lazy(() => import("./ChartDashboards/Dashboard"));
@@ -23,6 +29,11 @@ const DemoChart = lazy(() => import("./Demo/Demo"));
 const AuthCallback = lazy(() => import("./AuthRedirect/AuthCallback"));
 const ForgotPasswordPage = lazy(() => import("./Login/ForgotPasswordPage"));
 const ResetPasswordPage = lazy(() => import("./Login/ResetPasswordPage"));
+const WhyYouSellTooEarly = lazy(() => import("./Blogs/WhyYouSellTooEarly"));
+const DownloadGrowwAngelOneTradebook = lazy(() => import("./Blogs/DownloadGrowwAngelOneTradebook"));
+const TradeyeVsExcelTradesvizEdgewonk = lazy(() => import("./Blogs/TradeyeVsExcelTradesvizEdgewonk"));
+const MaeMfe = lazy(() => import("./Blogs/MaeMfe"));
+const TradeReview = lazy(() => import("./Blogs/TradeReview"));
 
 // A simple loading skeleton used while a heavy dashboard route chunk downloads
 const PageLoader = () => (
@@ -64,6 +75,22 @@ function App() {
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/auth/callback" element={<AuthCallback />} />
+
+          {/* legal pages */}
+          <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+          <Route
+            path="/terms-and-conditions"
+            element={<TermsAndConditions />}
+          />
+          <Route path="/refund-policy" element={<RefundPolicy />} />
+
+          {/* Blog */}
+          <Route path="/blogs/why-you-sell-too-early" element={<WhyYouSellTooEarly />} />
+          <Route path="/blogs/download-groww-angel-one-tradebook" element={<DownloadGrowwAngelOneTradebook />} />
+          <Route path="/blogs/tradeye-vs-excel-tradesviz-edgewonk" element={<TradeyeVsExcelTradesvizEdgewonk />} />
+          <Route path="/blogs/mae-mfe-explained" element={<MaeMfe />} />
+          <Route path="/blogs/weekly-trade-review-checklist" element={<TradeReview />} />
+
         </Routes>
       </Suspense>
     </Router>

@@ -4,36 +4,38 @@ import PrecisionGridBackground from './TopologyBackground.jsx';
 
 const faqs = [
     {
-        q: "Do I need to connect my broker account?",
-        a: "No. Tradeye never logs into your broker or asks for your password or API keys. You export a CSV from your broker's own app and upload it manually. That's the only data we ever see."
+        q: "What is Tradeye, and how does its automatic trading journal work?",
+        a: "Tradeye is a trading journal that writes itself. Upload your broker's tradebook CSV, and it plots your trades on charts, scores them, explains each verdict, and finds recurring trading patterns. No manual input required"
     },
     {
-        q: "Which brokers are supported?",
-        a: "Zerodha, Groww, Angel One tradebook exports are supported today. More brokers are being added based on demand."
+
+        q: "What can Tradeye tell me beyond my profit and loss?",
+        a: "Profit and loss tell you the outcome. Tradeye looks at the trade itself, using technical and market conditions to explain its score and verdict. Across your trades, it finds recurring patterns in your entries and exits, without you having to write notes or tag anything."
+
     },
     {
-        q: "Does Tradeye support F&O / options trades?",
-        a: "Not yet. Tradeye currently supports equity/stock trades only. Options chart data (especially for expired contracts) needs paid data sources like True Data or NSE Bhavcopy files, which we're evaluating as a future addition."
+        q: "Can Tradeye find my trading mistakes without manual journaling?",
+        a: "Yes. Tradeye looks for recurring patterns using your trade history and technical and market conditions. You don't need to write explanations or categorize each trade. It assesses what the data shows, without guessing your emotions or why you chose to trade."
     },
     {
-        q: "Where does the chart data come from?",
-        a: "Price charts are built from real OHLC (open-high-low-close) data for the stock you traded, so you're seeing the actual candles the market printed at your entry and exit, not a rough sketch."
+        q: "How does Tradeye score trades and explain its verdicts?",
+        a: "Every trade is scored out of 100 using five factors: trend, momentum, volume, support and resistance placement, and entry candle pattern. You also get the reasoning behind the score and a verdict, so you can understand the assessment rather than just look at a number."
     },
     {
-        q: "How does the AI trade score work?",
-        a: "Every trade is scored out of 100 across five factors —: trend, momentum, volume, support/resistance placement, and entry candle pattern, so you can see which part of your entry was strong and which part was weak."
+        q: "Which brokers does Tradeye support, and can I analyze F&O or options?",
+        a: "Tradeye currently supports tradebook CSVs from Zerodha, Groww, and Angel One. It works with equity and stock trades only, not F&O or options. More brokers are being added based on demand."
     },
     {
-        q: "Is my trade data safe?",
-        a: "Yes. Nothing is pulled from your broker automatically, and you can delete your uploaded data at any time with one click, no support ticket needed."
+        q: "Where does Tradeye get the market data for my trade charts?",
+        a: "Charts use historical OHLC data, meaning the open, high, low, and close prices for the stock you traded. Your buys and sells are plotted against actual market candles, giving you context around your entries and exits."
     },
     {
-        q: "What does the free plan include?",
-        a: "10 trades and 10 chart entries, no card required, so you can see your own trades visualized and analyzed before deciding to upgrade."
+        q: "Do I need to connect my broker account, and can I delete my data?",
+        a: "No broker connection is needed. You export your tradebook CSV and upload it yourself. Tradeye never asks for your broker password or API keys, and nothing is pulled from your account automatically. You can delete your uploaded data at any time with one click."
     },
     {
-        q: "How much does the paid plan cost?",
-        a: "₹49/month for unlimited trades, unlimited entries, and full access to AI scoring and analytics, this is a launch price."
+        q: "Is Tradeye free, and how much does the paid plan cost?",
+        a: "The free plan includes 10 trades, with no card required with every feature enabled. The paid plan is currently available at a launch price of ₹99 per month for unlimited trades, unlimited entries, and full access to AI scoring and analytics."
     }
 ];
 

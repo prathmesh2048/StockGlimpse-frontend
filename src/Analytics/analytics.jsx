@@ -34,231 +34,523 @@ import Navbar from "../Navbar/Navbar";
 // Sample data (swap for real data via props — see `PulseDashboard` signature)
 // ---------------------------------------------------------------------------
 
+
 const DEFAULT_DATA = {
     brokerSync: "Zerodha / Groww",
-    eqi: { score: 75, deltaVsLastMonth: 6, entry: 71, exit: 80 },
+
+    // Execution Quality
+    eqi: {
+        score: 78,
+        deltaVsLastMonth: 9,
+        entry: 74,
+        exit: 83,
+    },
+
+    // Score Trend
     scoreTrend: {
         weeks: ["W1", "W2", "W3", "W4", "W5", "W6", "W7", "W8"],
         series: [
-            { name: "S/R", color: "#34D399", values: [60, 62, 65, 66, 70, 72, 75, 78] },
-            { name: "Trend", color: "#3B82F6", values: [38, 42, 40, 45, 48, 50, 54, 58] },
-            { name: "Momentum", color: "#E879F9", values: [50, 52, 50, 54, 56, 58, 60, 63] },
-            { name: "Candle", color: "#94A3B8", values: [48, 47, 50, 49, 52, 53, 55, 56] },
-            { name: "Volume", color: "#FB7185", values: [42, 40, 38, 36, 34, 33, 31, 29] },
+            {
+                name: "S/R",
+                color: "#34D399",
+                values: [61, 64, 67, 65, 71, 74, 77, 82],
+            },
+            {
+                name: "Trend",
+                color: "#3B82F6",
+                values: [49, 52, 54, 57, 55, 62, 67, 72],
+            },
+            {
+                name: "Momentum",
+                color: "#E879F9",
+                values: [55, 58, 56, 62, 65, 64, 69, 74],
+            },
+            {
+                name: "Candle",
+                color: "#94A3B8",
+                values: [52, 55, 57, 54, 60, 63, 65, 68],
+            },
+            {
+                name: "Volume",
+                color: "#FB7185",
+                values: [46, 48, 45, 43, 47, 50, 48, 53],
+            },
         ],
         weakest: "Volume",
+
         moneyLeftOnTable: {
-            amount: 1240,
+            amount: 18450,
             breakdown: [
-                { param: "S/R", detail: "0.7% from support at ₹291.23" },
-                { param: "Trend", detail: "1.2% below the 21-EMA at ₹293.00" },
+                {
+                    param: "Volume",
+                    detail: "Entered 2.1% before volume confirmation on several trades",
+                },
+                {
+                    param: "Trend",
+                    detail: "Several entries were below the 21-EMA during weak trend conditions",
+                },
             ],
         },
-        verdict: "Entries fire before trend confirms. That's where losses cluster.",
+
+        verdict:
+            "Your support and resistance entries are improving. Volume confirmation remains your biggest opportunity.",
     },
+
+    // Behavioral Edge
     behavioralEdge: {
-        most: {
-            label: "Counter-Trend Specialist",
-            tone: "positive",
-            count: 33,
-            percent: 38.4,
-        },
-        least: {
-            label: "Overtrader (Weekends)",
-            tone: "negative",
-            count: 5,
-            percent: 5.8,
-        },
-        totalTrades: 86,
-        consistency: 72,
-    },
-    // ---------------------------------------------------------------------
-    // Sector Alignment — now split by execution side (Entries vs Exits),
-    // since "was this genuinely about the stock" means something different
-    // on a buy (thesis quality) vs a sell (timing quality — see `payoff`,
-    // which only ever appears on the exits side).
-    //
-    // Each side carries its own Nifty row (100% coverage — every execution
-    // on that side gets a vs-Nifty comparison, real sector or not) plus
-    // sector rows (only executions where resolve_sector() found a real,
-    // non-fallback sector — isSectorFallback / isIndexFund trades are
-    // excluded, not folded in).
-    //
-    // Each row's quadrant split comes from verdict.py's pre_alpha /
-    // current_alpha classification, counted across trades instead of
-    // narrated per trade:
-    //   genuineEdge       — pre-aligned + stock-dominant  (real stock-picking)
-    //   sectorAssisted     — pre-aligned + not stock-dominant (thesis right,
-    //                         sector did the work)
-    //   noEdge              — not pre-aligned + stock-dominant (no thesis,
-    //                         stock moved on its own anyway)
-    //   indistinguishable   — neither (traded like a passive sector/index bet)
-    // ---------------------------------------------------------------------
-    sectorAlignment: {
-        entries: {
-            subtitle: "Were your buys genuinely about the stock, or the market",
-            nifty: {
-                name: "Nifty 50",
-                trades: 96,
-                avgAlpha: -2.1,
-                quadrant: { genuineEdge: 20, sectorAssisted: 26, noEdge: 14, indistinguishable: 40 },
-                note: "Only 31% of your buys show real stock-specific edge over just holding Nifty 50.",
+        totalTrades: 186,
+        unclassified: 21,
+
+        patterns: [
+            {
+                label: "Trend Pullback",
+                tone: "positive",
+                count: 58,
+                percent: 31.2,
+                avgOutcome: 3.4,
             },
-            sectors: [
-                {
-                    name: "Healthcare",
-                    trades: 61,
-                    avgAlpha: -7.4,
-                    quadrant: { genuineEdge: 22, sectorAssisted: 24, noEdge: 12, indistinguishable: 42 },
-                },
-            ],
-        },
-        exits: {
-            subtitle: "Was the exit about the stock — and did it pay off",
-            nifty: {
-                name: "Nifty 50",
-                trades: 63,
-                avgAlpha: 0.6,
-                quadrant: { genuineEdge: 25, sectorAssisted: 30, noEdge: 13, indistinguishable: 32 },
-                note: "38% of your exits were genuinely about the stock, not Nifty 50.",
+            {
+                label: "Counter-Trend Dip",
+                tone: "positive",
+                count: 43,
+                percent: 23.1,
+                avgOutcome: 2.6,
             },
-            // Only appears on exits — of the stock-driven exits, was the
-            // timing actually good (price kept falling) or premature
-            // (price rose after you sold).
-            payoff: { wellTimed: 61, leftOnTable: 39 },
-            sectors: [
-                {
-                    name: "Financial Services",
-                    trades: 18,
-                    avgAlpha: 1.2,
-                    quadrant: { genuineEdge: 42, sectorAssisted: 24, noEdge: 12, indistinguishable: 22 },
-                },
-            ],
-        },
-    },
-    mistakeRadar: {
-        trades: 214,
-        axes: [
-            "CounterTrendDipMistake",
-            "ChasingHighsMistake",
-            "EarlyExitMistake",
-        ],
-        thisMonth: [78, 62, 40],
-        lastMonth: [55, 70, 30],
-        callouts: [
-            { label: "CounterTrendDipMistake", value: "31%" },
-            { label: "ChasingHighsMistake", value: "24%" },
-            { label: "EarlyExitMistake", value: "18%" },
+            {
+                label: "Breakout Entry",
+                tone: "neutral",
+                count: 34,
+                percent: 18.3,
+                avgOutcome: 0.8,
+            },
+            {
+                label: "Chasing Highs",
+                tone: "negative",
+                count: 29,
+                percent: 15.6,
+                avgOutcome: -2.1,
+            },
+            {
+                label: "Low Volume Entry",
+                tone: "negative",
+                count: 22,
+                percent: 11.8,
+                avgOutcome: -1.6,
+            },
         ],
     },
 
+    // Sector Alignment
+    sectorAlignment: {
+        conclusion: {
+            headline:
+                "Your stock selection is adding value, but sector strength still plays a significant role.",
+            detail:
+                "Your buy trades outperform NIFTY 50 by 1.8 percentage points on average. Healthcare remains your weakest sector, while Financial Services shows stronger stock-specific performance.",
+            sampleNote:
+                "Based on 186 buy and sell executions with available benchmark comparisons.",
+        },
+
+        entries: {
+            subtitle:
+                "Were your buys genuinely about the stock, or did the broader market do the work?",
+
+            nifty: {
+                name: "Nifty 50",
+                trades: 186,
+                avgAlpha: 1.8,
+
+                quadrant: {
+                    genuineEdge: 36,
+                    sectorAssisted: 27,
+                    noEdge: 17,
+                    indistinguishable: 20,
+                },
+
+                note:
+                    "36% of your buys showed stock-specific strength that continued after entry.",
+            },
+
+            sectors: [
+                {
+                    name: "Financial Services",
+                    trades: 48,
+                    avgAlpha: 3.2,
+                    quadrant: {
+                        genuineEdge: 46,
+                        sectorAssisted: 25,
+                        noEdge: 15,
+                        indistinguishable: 14,
+                    },
+                },
+                {
+                    name: "Information Technology",
+                    trades: 37,
+                    avgAlpha: 2.1,
+                    quadrant: {
+                        genuineEdge: 38,
+                        sectorAssisted: 27,
+                        noEdge: 19,
+                        indistinguishable: 16,
+                    },
+                },
+                {
+                    name: "Energy",
+                    trades: 32,
+                    avgAlpha: 1.4,
+                    quadrant: {
+                        genuineEdge: 34,
+                        sectorAssisted: 31,
+                        noEdge: 16,
+                        indistinguishable: 19,
+                    },
+                },
+                {
+                    name: "Automobile",
+                    trades: 28,
+                    avgAlpha: 0.6,
+                    quadrant: {
+                        genuineEdge: 25,
+                        sectorAssisted: 36,
+                        noEdge: 14,
+                        indistinguishable: 25,
+                    },
+                },
+                {
+                    name: "Healthcare",
+                    trades: 24,
+                    avgAlpha: -2.4,
+                    quadrant: {
+                        genuineEdge: 17,
+                        sectorAssisted: 25,
+                        noEdge: 20,
+                        indistinguishable: 38,
+                    },
+                },
+            ],
+        },
+
+        exits: {
+            subtitle:
+                "Did your exits capture stock-specific moves, or did the broader market drive the outcome?",
+
+            nifty: {
+                name: "Nifty 50",
+                trades: 142,
+                avgAlpha: 0.9,
+
+                quadrant: {
+                    genuineEdge: 39,
+                    sectorAssisted: 25,
+                    noEdge: 18,
+                    indistinguishable: 18,
+                },
+
+                note:
+                    "39% of your exits showed stock-specific movement relative to NIFTY 50.",
+            },
+
+            payoff: {
+                wellTimed: 68,
+                leftOnTable: 32,
+            },
+
+            sectors: [
+                {
+                    name: "Financial Services",
+                    trades: 38,
+                    avgAlpha: 2.7,
+                    quadrant: {
+                        genuineEdge: 48,
+                        sectorAssisted: 22,
+                        noEdge: 16,
+                        indistinguishable: 14,
+                    },
+                },
+                {
+                    name: "Information Technology",
+                    trades: 29,
+                    avgAlpha: 1.8,
+                    quadrant: {
+                        genuineEdge: 41,
+                        sectorAssisted: 24,
+                        noEdge: 17,
+                        indistinguishable: 18,
+                    },
+                },
+                {
+                    name: "Energy",
+                    trades: 26,
+                    avgAlpha: 0.8,
+                    quadrant: {
+                        genuineEdge: 35,
+                        sectorAssisted: 29,
+                        noEdge: 16,
+                        indistinguishable: 20,
+                    },
+                },
+                {
+                    name: "Automobile",
+                    trades: 22,
+                    avgAlpha: -0.4,
+                    quadrant: {
+                        genuineEdge: 23,
+                        sectorAssisted: 32,
+                        noEdge: 18,
+                        indistinguishable: 27,
+                    },
+                },
+            ],
+        },
+    },
+
+    // Mistake Radar
+    mistakeRadar: {
+        trades: 186,
+
+        axes: [
+            "Counter-trend dips",
+            "Chasing highs",
+            "Early exits",
+        ],
+
+        thisMonth: [34, 26, 18],
+        lastMonth: [46, 38, 29],
+
+        callouts: [
+            {
+                label: "Counter-trend dips",
+                value: "34%",
+            },
+            {
+                label: "Chasing highs",
+                value: "26%",
+            },
+            {
+                label: "Early exits",
+                value: "18%",
+            },
+        ],
+    },
+
+    // Winning Conditions Matrix
     winningConditionsMatrix: {
-        "meta": {
-            "basedOnTrades": 118,
-            "timeframe": "3_weeks",
-            "tradeType": "buy",
-            "recalculatedAt": "2026-09-25T09:12:00Z",
-            "nextRecalcInTrades": 5
+        meta: {
+            basedOnTrades: 186,
+            timeframe: "3_weeks",
+            tradeType: "buy",
+            recalculatedAt: "2026-11-14T09:12:00Z",
+            nextRecalcInTrades: 4,
         },
-        "strongest": {
-            "trades": 42,
-            "confidenceTier": 4,
-            "technicalTags": ["Trend ≥ 80", "Momentum ≥ 70"],
-            "behavioralTags": ["Counter-Trend Dip"],
-            "comparison": {
-                "thisValue": 14.2,
-                "restValue": 4.4
+
+        strongest: {
+            trades: 46,
+            confidenceTier: 5,
+
+            technicalTags: [
+                "Trend ≥ 80",
+                "Momentum ≥ 70",
+                "S/R ≥ 65",
+            ],
+
+            behavioralTags: [
+                "Trend Pullback",
+            ],
+
+            comparison: {
+                thisValue: 8.6,
+                restValue: 3.1,
             },
-            "quote": "Pullbacks you take inside strong uptrends run 3.2x further in your favor than your breakout entries — and it's held for the last 3 recalculations.",
-            "metricLabel": "Avg MFE",
-            "metricValue": "14.2 pts",
-            "tradeIds": [1012, 1045, 1088, 1103, 1129, 1150]
+
+            quote:
+                "Your strongest entries combine established trends with controlled pullbacks. These setups have delivered nearly 2.8x the favorable price movement of your other entries.",
+
+            metricLabel: "Avg MFE",
+            metricValue: "8.6 pts",
+
+            tradeIds: [
+                1012, 1045, 1088, 1103, 1129, 1150,
+            ],
         },
-        "weakest": {
-            "trades": 18,
-            "confidenceTier": 2,
-            "technicalTags": ["Volume ≤ 40", "S/R ≤ 30"],
-            "behavioralTags": ["Chasing Highs"],
-            "comparison": {
-                "thisValue": -8.6,
-                "restValue": -3.1
+
+        weakest: {
+            trades: 23,
+            confidenceTier: 4,
+
+            technicalTags: [
+                "Volume ≤ 40",
+                "S/R ≤ 35",
+            ],
+
+            behavioralTags: [
+                "Chasing Highs",
+            ],
+
+            comparison: {
+                thisValue: -5.4,
+                restValue: -2.2,
             },
-            "quote": "Entries at resistance on low volume consistently trigger your max drawdown — this pattern is still forming, worth watching over your next few trades.",
-            "metricLabel": "Avg MAE",
-            "metricValue": "-8.6 pts",
-            "tradeIds": [1021, 1067, 1094, 1112]
+
+            quote:
+                "Breakout entries near resistance without volume confirmation are exposing you to larger adverse moves. Waiting for a retest could improve entry quality.",
+
+            metricLabel: "Avg MAE",
+            metricValue: "-5.4 pts",
+
+            tradeIds: [
+                1021, 1067, 1094, 1112,
+            ],
         },
-        "coldStart": {
-            "label": "Breakout on Volume Spike",
-            "current": 12,
-            "target": 20
-        }
-    }
-    ,
+
+        coldStart: {
+            label: "Breakout on Volume Spike",
+            current: 16,
+            target: 20,
+        },
+    },
+
+    // Price Reaction — Buys
     priceReaction: {
         buy: {
             headline: "The cost of buying too early",
-            subheadline: "What your buy trades did in the days right after you entered",
-            amount: 9400,
+
+            subheadline:
+                "What your buy trades did in the days right after you entered",
+
+            amount: 18450,
+
             amountNote:
-                "an estimated amount sitting below your buy price this month, on weak-setup entries",
+                "an estimated amount of adverse price movement across weak-setup entries this month",
+
             weak: {
                 label: "Weak setups",
-                pct: 62,
-                avgMove: 1.4,
-                detail: "of the time, price fell below what you paid within a few days",
+                pct: 64,
+                avgMove: 2.3,
+                detail:
+                    "of the time, price fell below what you paid within a few days",
             },
-            strong: {
-                label: "Strong setups",
-                pct: 21,
-                avgMove: 0.6,
-                detail: "of the time, price fell below what you paid within a few days",
-            },
-            plotLabel: "Every buy, plotted",
-            disclaimer:
-                "Based on the trades in your uploaded data for this period. Doesn't reflect what you actually paid.",
-            points: [
-                2.1, 3.4, 4.6, 3.9, -1.1, -1.4, -1.9, -1.6, -2.2,
-            ],
-        },
-        sell: {
-            headline: "The cost of selling too early",
-            subheadline: "What your sell trades did in the days right after you exited",
-            amount: 6200,
-            amountNote:
-                "an estimated amount left on the table after selling on weak-setup exits",
-            weak: {
-                label: "Weak setups",
-                pct: 58,
-                avgMove: 1.1,
-                detail: "of the time, price rose above what you sold at within a few days",
-            },
+
             strong: {
                 label: "Strong setups",
                 pct: 19,
-                avgMove: 0.4,
-                detail: "of the time, price rose above what you sold at within a few days",
+                avgMove: 0.8,
+                detail:
+                    "of the time, price fell below what you paid within a few days",
             },
-            plotLabel: "Every sell, plotted",
+
+            plotLabel: "Every buy, plotted",
+
             disclaimer:
-                "Based on the trades in your uploaded data for this period. Doesn't reflect what you actually sold at.",
+                "Based on the trades in your uploaded data for this period. Estimated adverse price movement, not realized losses.",
+
             points: [
-                1.8, 2.6, 3.5, 2.9, -1.0, -1.3, -1.7, -2.0, -1.5,
+                3.2, 2.4, 1.8, 2.7, 1.1,
+                -0.8, -1.4, -2.1, -1.6, -2.8,
+                1.5, 2.1, -0.6, -1.2, 0.9,
+            ],
+        },
+
+        // Price Reaction — Sells
+        sell: {
+            headline: "The cost of selling too early",
+
+            subheadline:
+                "What your sell trades did in the days right after you exited",
+
+            amount: 12680,
+
+            amountNote:
+                "an estimated amount of potential upside missed after weak-setup exits",
+
+            weak: {
+                label: "Weak exits",
+                pct: 57,
+                avgMove: 1.9,
+                detail:
+                    "of the time, price rose above what you sold at within a few days",
+            },
+
+            strong: {
+                label: "Strong exits",
+                pct: 18,
+                avgMove: 0.7,
+                detail:
+                    "of the time, price rose above what you sold at within a few days",
+            },
+
+            plotLabel: "Every sell, plotted",
+
+            disclaimer:
+                "Based on the trades in your uploaded data for this period. Price movement after exit does not necessarily represent missed realized profit.",
+
+            points: [
+                2.8, 1.9, 2.3, 1.4, 0.8,
+                -1.1, -1.8, -0.7, -2.2, 1.6,
+                2.1, -0.9, 1.3, -1.4, 0.6,
             ],
         },
     },
+
+    // Conviction Penalty
     convictionPenalty: {
-        sampleCount: 86,
+        sampleCount: 186,
         minSample: 20,
-        ratio: 2.3,
-        extraCapital: 18400,
-        trend: { pct: 8, better: true },
+
+        ratio: 1.45,
+
+        extraCapital: 534600,
+
+        trend: {
+            pct: 12,
+            better: true,
+        },
+
+        consequence: {
+            weak: {
+                trades: 54,
+                avgDrawdownPct: 2.4,
+                drawdownAmount: 12600,
+            },
+
+            reference: {
+                label: "70+ score",
+                avgDrawdownPct: 1.1,
+            },
+
+            comparison: "worse",
+            multiple: 2.2,
+            lowSample: false,
+        },
+
+        quickWin:
+            "Your highest-scoring entries use less capital on average. Focus on reducing position size when volume and trend confirmation are weak.",
+
         buckets: [
-            { label: "Score < 50", trades: 32, avgCapital: 42600, tier: "weak" },
-            { label: "Score 50–70", trades: 39, avgCapital: 27100, tier: "mid" },
-            { label: "Score > 70", trades: 15, avgCapital: 18300, tier: "strong" },
+            {
+                label: "Score < 50",
+                trades: 54,
+                avgCapital: 31800,
+                avgDrawdownPct: 2.4,
+                tier: "weak",
+            },
+            {
+                label: "Score 50–70",
+                trades: 91,
+                avgCapital: 25600,
+                avgDrawdownPct: 1.7,
+                tier: "mid",
+            },
+            {
+                label: "Score > 70",
+                trades: 41,
+                avgCapital: 21900,
+                avgDrawdownPct: 1.1,
+                tier: "strong",
+            },
         ],
     },
+
+    // MAE / MFE (kept for future use)
     maeMfe: {
         win: [
             [12, 62],
@@ -267,6 +559,7 @@ const DEFAULT_DATA = {
             [24, 72],
             [16, 68],
         ],
+
         loss: [
             [32, 30],
             [38, 32],
@@ -275,37 +568,44 @@ const DEFAULT_DATA = {
             [58, 18],
         ],
     },
+
+    // Recent Activity Feed (kept for future use)
     feed: [
         {
             icon: "trend",
-            symbol: "Reliance Industries",
-            date: "May 28 · 10:42 AM",
-            note: "Mixed execution, improving structure. Entered on a pullback to support with volume confirmation.",
-            pnl: 3200,
+            symbol: "HDFC Bank",
+            date: "Nov 14 · 10:42 AM",
+            note:
+                "Strong trend alignment with a controlled pullback toward support. Volume confirmation strengthened the entry.",
+            pnl: 8450,
         },
         {
             icon: "warning",
             symbol: "Tata Motors",
-            date: "May 27 · 02:15 PM",
-            note: "Chased a breakout that failed — classic FOMO entry. Consider waiting for retest next time.",
-            pnl: -1850,
+            date: "Nov 13 · 02:15 PM",
+            note:
+                "Entered near resistance without sufficient volume confirmation. Price reversed shortly after the breakout.",
+            pnl: -3250,
         },
         {
             icon: "trophy",
-            symbol: "HDFC Bank",
-            date: "May 26 · 09:30 AM",
-            note: "Textbook counter-trend dip buy. Held through noise, exited at resistance. Great patience.",
-            pnl: 5400,
+            symbol: "ICICI Bank",
+            date: "Nov 12 · 09:45 AM",
+            note:
+                "Well-timed pullback entry within an established uptrend. Exit near resistance captured most of the favorable move.",
+            pnl: 12600,
         },
         {
             icon: "bars",
-            symbol: "Infosys",
-            date: "May 25 · 11:05 AM",
-            note: "Solid trend-following entry but exited too early. Let winners run a bit longer.",
-            pnl: 2100,
+            symbol: "Persistent Systems",
+            date: "Nov 11 · 11:05 AM",
+            note:
+                "Trend-following entry with good momentum. Exit was slightly early as price continued higher.",
+            pnl: 4750,
         },
     ],
 };
+
 
 const fmtRupee = (n) => {
     const sign = n < 0 ? "-" : "+";
@@ -2600,9 +2900,7 @@ export default function PulseDashboard({ data = DEFAULT_DATA }) {
 
     const { data: liveAnalytics, loading } = useAnalyticsData(timeframe);
 
-    const analyticsData = liveAnalytics
-        ? { ...data, ...liveAnalytics }
-        : data;
+    const analyticsData = DEFAULT_DATA;
 
     const scoreTrend = analyticsData.scoreTrend || data.scoreTrend;
     const eqi = analyticsData.eqi || data.eqi;

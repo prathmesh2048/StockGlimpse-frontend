@@ -1,72 +1,101 @@
-import React from 'react';
-import { UploadCloud, FileCheck2, ShieldCheck, Trash2 } from 'lucide-react';
+
+import React from "react";
+import {
+  UploadCloud,
+  FileCheck2,
+  ShieldCheck,
+  Trash2
+} from "lucide-react";
 
 const securityFeatures = [
-    {
-        icon: UploadCloud,
-        title: "No broker login",
-        description: "We never ask for your broker password or API keys. You export the CSV yourself."
-    },
-    {
-        icon: FileCheck2,
-        title: "You control the file",
-        description: "Only the trades you upload get analyzed. Nothing is pulled automatically."
-    },
-    {
-        icon: ShieldCheck,
-        title: "Encrypted in transit",
-        description: "Every upload travels over TLS."
-    },
-    {
-        icon: Trash2,
-        title: "Delete anytime",
-        description: "One click removes your data. No support ticket needed."
-    }
+  {
+    icon: UploadCloud,
+    title: "No broker credentials",
+    description:
+      "We never ask for your broker password or API keys. You export your tradebook yourself."
+  },
+  {
+    icon: FileCheck2,
+    title: "You choose what to share",
+    description:
+      "Tradeye analyzes the tradebook you upload. No automatic broker access."
+  },
+  {
+    icon: ShieldCheck,
+    title: "Encrypted in transit",
+    description:
+      "Your uploads are protected in transit using TLS."
+  },
+  {
+    icon: Trash2,
+    title: "Your data, your control",
+    description:
+      "You can request deletion of your uploaded data through our contact form."
+  }
 ];
 
 export default function SecuritySection() {
-    return (
-        <div className="w-full bg-[#080B11] py-8 px-4">
-            <div className="max-w-6xl mx-auto">
-                {/* Header */}
-                <div className="text-center mb-16">
-                    <span className="text-blue-500 font-mono text-xs tracking-widest uppercase mb-3 block">
-                        Security
-                    </span>
-                    <h2 className="text-white text-3xl md:text-4xl font-bold tracking-tight mb-3">
-                        We never touch your broker. Just your CSV.
-                    </h2>
-                    <p className="text-slate-400 text-base">
-                        Tradeye only ever sees the file you choose to upload. Nothing else.
+  return (
+    <section className="w-full bg-[#020617] text-white py-24 md:py-28 px-6">
+      <div className="max-w-7xl mx-auto">
+
+        <div className="grid md:grid-cols-12 gap-12 md:gap-20">
+
+          <div className="md:col-span-5">
+            <span className="text-[11px] font-semibold tracking-[0.2em] uppercase text-blue-500">
+              Your data. Your control.
+            </span>
+
+            <h2 className="mt-6 text-4xl md:text-5xl leading-[1.1] font-semibold tracking-[-0.045em]">
+              Your broker stays yours.
+              <span className="text-slate-500"> We only need your tradebook.</span>
+            </h2>
+
+            <p className="mt-6 text-[15px] leading-7 text-slate-400 max-w-md">
+              No broker login. No API connection. You decide which tradebook
+              to share with Tradeye.
+            </p>
+          </div>
+
+          <div className="md:col-span-7">
+            <div className="grid sm:grid-cols-2 border-t border-slate-800/70">
+              {securityFeatures.map((item, index) => {
+                const Icon = item.icon;
+
+                return (
+                  <div
+                    key={item.title}
+                    className={`py-7 ${
+                      index % 2 === 0
+                        ? "sm:pr-8 sm:border-r border-slate-800/70"
+                        : "sm:pl-8"
+                    } ${
+                      index < 2 ? "border-b border-slate-800/70" : ""
+                    }`}
+                  >
+                    <div className="flex items-center gap-3 mb-4">
+                      <Icon
+                        size={19}
+                        strokeWidth={1.7}
+                        className="text-blue-400"
+                      />
+
+                      <h3 className="font-semibold text-[15px] text-white">
+                        {item.title}
+                      </h3>
+                    </div>
+
+                    <p className="text-sm leading-6 text-slate-400">
+                      {item.description}
                     </p>
-                </div>
-
-                {/* Minimalist Borderless Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-12 divide-y md:divide-y-0 md:divide-x divide-slate-800/60">
-                    {securityFeatures.map((item, index) => {
-                        const Icon = item.icon;
-                        return (
-                            <div
-                                key={index}
-                                className={`flex flex-col items-start ${index !== 0 ? 'pt-8 md:pt-0 md:pl-8 lg:pl-10' : ''}`}
-                            >
-                                {/* Glowing Icon Container */}
-                                <div className="w-12 h-12 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 mb-5 shadow-lg shadow-blue-500/5">
-                                    <Icon className="w-6 h-6" />
-                                </div>
-
-                                {/* Content */}
-                                <h3 className="text-white font-semibold text-lg mb-2">
-                                    {item.title}
-                                </h3>
-                                <p className="text-slate-400 text-sm leading-relaxed">
-                                    {item.description}
-                                </p>
-                            </div>
-                        );
-                    })}
-                </div>
+                  </div>
+                );
+              })}
             </div>
+          </div>
+
         </div>
-    );
+      </div>
+    </section>
+  );
 }
