@@ -30,7 +30,7 @@ const LandingPage = () => {
       <meta name="theme-color" content="#0a0f1e" />
       <Navbar isLoggedIn={isLoggedIn} isLandingPage={true} />
       <Hero isLoggedIn={isLoggedIn} />
-      <ProductDemo videoSrc="https://kgpcpncvbgjocugaugig.supabase.co/storage/v1/object/public/tradeye-public-assets/output.mp4" posterSrc="images/product_demo.jpeg" />
+      <ProductDemo youtubeVideoId="BzN0U5ZGnJo" />
       <BeyondTheChart />
       <SecuritySection />
       <HowItWorks />

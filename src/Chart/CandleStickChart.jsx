@@ -578,8 +578,8 @@ class CandleStickChart {
         )
         .attr('x', (d) => this.#xScaleFunc(parseDate(d.Date)) - this.#candleWidth / 2)
         .attr('y', (d) => (d.Open > d.Close ? this.#yScaleFunc(d.Open) : this.#yScaleFunc(d.Close)))
-        .attr('stroke', (d) => (d.Open > d.Close ? this.#colors.upCandlesStroke : this.#colors.downCandlesStroke))
-        .attr('fill', (d) => (d.Open > d.Close ? this.#colors.upCandlesFill : this.#colors.downCandlesFill));
+        .attr('stroke', (d) => (d.Close > d.Open ? this.#colors.upCandlesStroke : this.#colors.downCandlesStroke))
+        .attr('fill', (d) => (d.Close > d.Open ? this.#colors.upCandlesFill : this.#colors.downCandlesFill));
 
       d3.selectAll(`#${this.#objectIDs.candleContainerId} .line-chart`).remove();
     } else if (this.#chartMode === 'line') {
@@ -612,7 +612,7 @@ class CandleStickChart {
       )
       .attr('x', (d) => this.#xScaleFunc(parseDate(d.Date)) - this.#config.candleTailWidth / 2)
       .attr('y', (d) => this.#yScaleFunc(d.High))
-      .attr('fill', (d) => (d.Open > d.Close ? this.#colors.upCandlesTail : this.#colors.downCandlesTail));
+      .attr('fill', (d) => (d.Close > d.Open ? this.#colors.upCandlesTail : this.#colors.downCandlesTail));
   }
 
   #createCandlesLow() {
@@ -621,13 +621,13 @@ class CandleStickChart {
       .append('rect')
       .attr('width', this.#config.candleTailWidth)
       .attr('height', (d) =>
-        d.Open > d.Close
+        d.Close > d.Open
           ? this.#yScaleFunc(d.Low) - this.#yScaleFunc(d.Close)
           : this.#yScaleFunc(d.Low) - this.#yScaleFunc(d.Open)
       )
       .attr('x', (d) => this.#xScaleFunc(parseDate(d.Date)) - this.#config.candleTailWidth / 2)
       .attr('y', (d) => (d.Open > d.Close ? this.#yScaleFunc(d.Close) : this.#yScaleFunc(d.Open)))
-      .attr('fill', (d) => (d.Open > d.Close ? this.#colors.upCandlesTail : this.#colors.downCandlesTail));
+      .attr('fill', (d) => (d.Close > d.Open ? this.#colors.upCandlesTail : this.#colors.downCandlesTail));
   }
 
   #getChartTypeIcon() {
