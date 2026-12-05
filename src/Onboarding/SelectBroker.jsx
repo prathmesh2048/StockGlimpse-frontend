@@ -1,10 +1,26 @@
-
 import Navbar from '../Navbar/Navbar';
 import "./SelectBroker.css";
 import { useState, useEffect } from "react";
 import FileUpload from "./FileUpload";
+import ProcessIllustration from "./ProcessIllustration";
 import Table from "../Onboarding/Table";
 import Footer from '../LandingPage/Footer';
+
+// `name` is sent to the API as the broker param, so keep it exactly as it was.
+// `label` is only for display and screen readers.
+const brokers = [
+    { id: "groww", name: "groww", label: "Groww", logo: "/images/grow.png" },
+    { id: "zerodha", name: "zerodha", label: "Zerodha", logo: "/images/Zerodha_logo.svg" },
+    { id: "angleone", name: "angleone", label: "Angel One", logo: "/images/angleone_logo.png" }
+];
+
+const Chevron = ({ dir = "right" }) => (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
+        style={dir === "left" ? { transform: "rotate(180deg)" } : undefined}>
+        <polyline points="9 6 15 12 9 18" />
+    </svg>
+);
 
 export default function SelectBroker() {
     const [selectedBroker, setSelectedBroker] = useState(null);
@@ -26,65 +42,62 @@ export default function SelectBroker() {
         return () => window.removeEventListener("keydown", handleEsc);
     }, []);
 
-    const brokers = [
-        { id: "groww", name: "groww", logo: "/images/grow.png" },
-        { id: "zerodha", name: "zerodha", logo: "/images/Zerodha_logo.svg" },
-        { id: "angleone", name: "angleone", logo: "/images/angleone_logo.png" }
-    ];
+    const picked = selectedBroker
+        ? brokers.find((b) => b.id === selectedBroker.id)
+        : null;
 
     return (
-
         <div className="select-broker-page">
             <title>Select Your Broker | Tradeye</title>
             <meta name="robots" content="noindex, follow" />
             <Navbar solidBackground={true} />
             <main className="select-broker-main">
                 {trades.length === 0 && (
-                    <div className="broker-wrapper">
-                        <h1 className="broker-title">Select your Broker</h1>
+                    <div className="sb-shell">
+                        {!picked ? (
+                            <div className="sb-choose">
+                                <div className="sb-choose-main">
+                                    <h1 className="sb-title">Where do you trade?</h1>
+                                    <p className="sb-lede">Your first 10 trades are free.</p>
 
-                        <div className="broker-grid">
-                            {brokers.map((broker) => (
-                                <div
-                                    key={broker.id}
-                                    className="broker-card"
-                                    onClick={() => setSelectedBroker(broker)}
-                                >
-                                    <img
-                                        src={process.env.PUBLIC_URL + broker.logo}
-                                        alt={broker.name}
-                                        width={300}
-                                        height={300}
-                                    />
+                                    <div className="sb-list" role="list">
+                                        {brokers.map((broker) => (
+                                            <button
+                                                key={broker.id}
+                                                type="button"
+                                                role="listitem"
+                                                className="sb-broker"
+                                                aria-label={broker.label}
+                                                onClick={() => setSelectedBroker(broker)}
+                                            >
+                                                <span className="sb-logo">
+                                                    <img
+                                                        src={process.env.PUBLIC_URL + broker.logo}
+                                                        alt={broker.label}
+                                                    />
+                                                </span>
+                                                <span className="sb-go"><Chevron /></span>
+                                            </button>
+                                        ))}
+                                    </div>
                                 </div>
-                            ))}
-                        </div>
-                    </div>
-                )}
 
-                {selectedBroker && (
-                    <div
-                        className="modal-overlay"
-                        onClick={() => setSelectedBroker(null)}
-                    >
-                        <div
-                            className="modal-content"
-                            onClick={(e) => e.stopPropagation()}
-                        >
-                            <button
-                                className="modal-close"
-                                onClick={() => setSelectedBroker(null)}
-                            >
-                                ❌
-                            </button>
-
-                            <h2>Upload trades for {selectedBroker.name}</h2>
-
-                            <FileUpload
-                                selected_broker={selectedBroker.name}
-                                onDataUpload={handleDataUpload}
-                            />
-                        </div>
+                                <div className="sb-illus">
+                                    <ProcessIllustration />
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="sb-work">
+                                <h1 className="sb-sr">Upload your trades from {picked.label}</h1>
+                                <button type="button" className="sb-back" onClick={() => setSelectedBroker(null)}>
+                                    <Chevron dir="left" /> Change broker
+                                </button>
+                                <FileUpload
+                                    selected_broker={selectedBroker.name}
+                                    onDataUpload={handleDataUpload}
+                                />
+                            </div>
+                        )}
                     </div>
                 )}
 
