@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Check, ShieldCheck } from "lucide-react";
+import { Check, ShieldCheck, ArrowDown } from "lucide-react";
 import Navbar from "../Navbar/Navbar";
 import axios from "axios";
 import ENV from "../config";
@@ -14,16 +14,6 @@ const loadRazorpay = () =>
     script.onerror = () => resolve(false);
     document.body.appendChild(script);
   });
-
-const FEATURES = [
-  "Unlimited trade analysis",
-  "Scored entries with reasons",
-  "Sector and Nifty context",
-  "Drawdown and peak tracking",
-  "Pulse: mistakes and habits in ₹",
-  "Full charts and drawing tools",
-  "Notes and shareable images",
-];
 
 // ILLUSTRATIVE SAMPLE shown on the pricing page only.
 // TODO: replace these numbers with a real trade you analysed in Tradeye (HDFC Bank or any other).
@@ -46,7 +36,7 @@ const PLANS = [
     now: "₹99",
     unit: "",
     line: "No big upfront payment.",
-    cta: "Start for ₹99",
+    cta: "Get Monthly Access",
   },
   {
     id: "yearly",
@@ -83,8 +73,8 @@ const auth = () => ({
 });
 
 // ILLUSTRATIVE candles, not real HDFC Bank prices. Matches SAMPLE: buy 868, sold 905, bought back 962.
-const CLOSE = [790,808,826,845,860,848,830,835,812,796,786,772,776,763,765,764,773,781,796,810,845,858,846,838,834,840,852,868,876,872,886,897,891,900,905,899,920,941,955];
-const WICK = [[5,9],[8,3],[3,6],[11,4],[2,7],[9,3],[4,8],[12,5],[3,4],[6,10],[2,3],[7,5],[3,16],[5,9],[8,7],[9,9],[4,3],[10,4],[3,8],[6,2],[4,7]];
+const CLOSE = [790, 808, 826, 845, 860, 848, 830, 835, 812, 796, 786, 772, 776, 763, 765, 764, 773, 781, 796, 810, 845, 858, 846, 838, 834, 840, 852, 868, 876, 872, 886, 897, 891, 900, 905, 899, 920, 941, 955];
+const WICK = [[5, 9], [8, 3], [3, 6], [11, 4], [2, 7], [9, 3], [4, 8], [12, 5], [3, 4], [6, 10], [2, 3], [7, 5], [3, 16], [5, 9], [8, 7], [9, 9], [4, 3], [10, 4], [3, 8], [6, 2], [4, 7]];
 const BUY = 27;
 const SELL = 34;
 const x = (i) => 8 + i * 9;
@@ -164,7 +154,7 @@ function Chart({ scanned }) {
   );
 }
 
-function TradeXray({ features, score = 86 }) {
+function TradeXray({ score = 86 }) {
   const [pos, setPos] = useState(50);
   const [auto, setAuto] = useState(true);
 
@@ -208,12 +198,6 @@ function TradeXray({ features, score = 86 }) {
         <span>Drag to X-ray</span>
         <span>Illustrative data</span>
       </div>
-
-      <ul className="mt-auto grid gap-x-6 pt-6 text-sm sm:grid-cols-2">
-        {features.map((f) => (
-          <li key={f} className="border-t border-[#232833] py-2">{f}</li>
-        ))}
-      </ul>
     </div>
   );
 }
@@ -382,7 +366,7 @@ export default function SubscriptionPlans() {
       <div className="min-h-screen bg-slate-50 px-6 py-4 md:py-14 antialiased">
         <div className="mx-auto max-w-6xl">
           <div className="w-full flex flex-col items-center">
-            <h1 className="font-['Plus_Jakarta_Sans'] text-center text-3xl md:text-[42px] md:leading-[1.15] font-extrabold tracking-tight text-slate-900">
+            <h1 className="pt-2 font-['Plus_Jakarta_Sans'] text-center text-3xl md:text-[42px] md:leading-[1.15] font-extrabold tracking-tight text-slate-900">
               <span className="block">
                 Pays for itself the first time you spot
               </span>
@@ -416,11 +400,10 @@ export default function SubscriptionPlans() {
                         type="button"
                         aria-pressed={selected}
                         onClick={() => setPlanId(p.id)}
-                        className={`relative flex flex-col rounded-xl border-2 p-4 text-left transition ${
-                          selected
-                            ? "border-emerald-500 bg-emerald-50/60 ring-2 ring-emerald-500/10"
-                            : "border-slate-200 bg-white hover:border-slate-400"
-                        }`}
+                        className={`relative flex flex-col rounded-xl border-2 p-4 text-left transition ${selected
+                          ? "border-emerald-500 bg-emerald-50/60 ring-2 ring-emerald-500/10"
+                          : "border-slate-200 bg-white hover:border-slate-400"
+                          }`}
                       >
                         {yearly && (
                           <span className="absolute -top-3 right-2 rounded-full bg-emerald-500 px-2.5 py-1 text-[10px] font-bold text-white">
@@ -436,10 +419,10 @@ export default function SubscriptionPlans() {
 
                         {yearly ? (
                           <span className="mt-3 text-xs font-bold text-emerald-700">
-                            Save ₹189
+                            ₹2.73 / day • Billed Annually
                           </span>
                         ) : (
-                          <span className="mt-3 text-xs text-slate-500">Flexible billing</span>
+                          <span className="mt-3 text-xs text-slate-500">₹3.30 / day • Billed monthly</span>
                         )}
 
                       </button>
@@ -448,26 +431,32 @@ export default function SubscriptionPlans() {
                 </div>
 
 
-                <div className="mt-4 flex items-center gap-2 text-sm font-semibold text-emerald-800">
-                  <Check className="h-4 w-4 shrink-0" strokeWidth={2.5} />
-                  Your first 10 trades are free. Just upload your trade history.
-                </div>
-
-                {/* Primary: the lowest-friction first step. Paying is the secondary action. */}
-                <Link
-                  to="/select-broker"
-                  className="mt-5 block w-full rounded-2xl border-2 border-slate-900 bg-slate-900 py-4 text-center text-lg font-bold text-white transition hover:bg-slate-800 active:scale-[0.98]"
-                >
-                  Try free with your trade history
-                </Link>
-
+                {/* Primary: paying is the main action. Trying free is the secondary action. */}
                 <button
                   onClick={() => handlePayment(plan)}
                   disabled={!!loadingPlan}
-                  className="mt-4 w-full rounded-2xl border border-slate-300 py-3 text-[15px] font-semibold text-slate-800 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="mt-5 flex w-full flex-col items-center justify-center rounded-2xl border-2 border-slate-900 bg-slate-900 py-3.5 text-center text-white transition hover:bg-slate-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {loadingPlan === plan.id ? "Opening checkout..." : plan.cta}
+                  <span className="text-lg font-bold leading-snug">
+                    {loadingPlan === plan.id ? "Opening checkout..." : plan.cta}
+                  </span>
+                  <span className="mt-0.5 text-[9px] font-medium uppercase tracking-widest text-slate-300">
+                    Instant Activation
+                  </span>
                 </button>
+
+
+
+                <Link
+                  to="/select-broker"
+                  className="mt-4 block w-full rounded-2xl border border-slate-300 py-3 text-center text-[15px] font-semibold text-slate-800 transition hover:bg-slate-50"
+                >
+                  Try free with your trade history
+                </Link>
+                <div className="mt-4 flex items-center gap-2 text-sm font-semibold text-emerald-800">
+                  <Check className="h-4 w-4 shrink-0" strokeWidth={2.5} />
+                  Your first 10 trades are free. Private by design, never shared.
+                </div>
 
                 <div className="mt-4 flex flex-wrap justify-center gap-x-5 gap-y-1 text-sm font-medium text-slate-600">
                   <Link to="/demo" className="underline underline-offset-4 hover:text-slate-900">
@@ -480,7 +469,7 @@ export default function SubscriptionPlans() {
               </div>
 
               {/* What's included */}
-              <TradeXray features={FEATURES} />
+              <TradeXray />
             </div>
 
             <div className="mt-6 flex items-center justify-center gap-2 text-sm text-slate-500">
