@@ -49,16 +49,21 @@ function useSeo() {
     setTag("meta", "name", "twitter:card", "summary");
     setTag("meta", "name", "twitter:title", TITLE);
     setTag("meta", "name", "twitter:description", DESCRIPTION);
+    document.head.querySelectorAll('script[data-seo="blog"]').forEach((n) => n.remove());
     const ld = document.createElement("script");
+    ld.type = "application/ld+json";
+    ld.setAttribute("data-seo", "blog");
     ld.type = "application/ld+json";
     ld.text = JSON.stringify({
       "@context": "https://schema.org",
       "@graph": [
-        { "@type": "Article", headline: TITLE, description: DESCRIPTION,
+        {
+          "@type": "Article", headline: TITLE, description: DESCRIPTION,
           datePublished: `${DATE}T09:00:00+05:30`, dateModified: `${DATE}T09:00:00+05:30`,
           inLanguage: "en-IN", mainEntityOfPage: url,
           author: { "@type": "Person", name: "Prathmesh Nandurkar", url: "https://x.com/tradeyeofficial" },
-          publisher: { "@type": "Organization", name: "Tradeye", url: "https://tradeye.in/" } },
+          publisher: { "@type": "Organization", name: "Tradeye", url: "https://tradeye.in/" }
+        },
         { "@type": "FAQPage", mainEntity: FAQ.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
       ],
     });
@@ -160,233 +165,233 @@ export default function Blog() {
       <Navbar />
       <main className="mx-auto max-w-6xl px-6 pb-20 pt-8">
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-14">
-        <div className="mx-auto w-full max-w-3xl lg:mx-0">
-        <nav aria-label="Breadcrumb" className="text-sm text-slate-500">
-          <Link to="/" className="hover:text-slate-300">Home</Link> / Blog / Selling too early
-        </nav>
-        <article>
-          <h1 className="mt-4 text-3xl font-bold leading-tight tracking-tight text-white md:text-5xl">{TITLE}</h1>
-          <p className="mt-5 text-xl leading-relaxed text-slate-400">You booked the profit, then watched the stock keep running. Is that bad luck, or a habit? Measure it with numbers.</p>
-          <p className="mt-4 text-sm text-slate-500">
-            By Prathmesh Nandurkar · <time dateTime={DATE}>15 November 2026</time> · 9 min read
-          </p>
-<Fig
-        svg={FIG1}
-        caption="Illustration, not a real trade. You exit at the amber line. The stock keeps going for 15 more trading days."
-      />
+          <div className="mx-auto w-full max-w-3xl lg:mx-0">
+            <nav aria-label="Breadcrumb" className="text-sm text-slate-500">
+              <Link to="/" className="hover:text-slate-300">Home</Link> / Blog / Selling too early
+            </nav>
+            <article>
+              <h1 className="mt-4 text-3xl font-bold leading-tight tracking-tight text-white md:text-5xl">{TITLE}</h1>
+              <p className="mt-5 text-xl leading-relaxed text-slate-400">You booked the profit, then watched the stock keep running. Is that bad luck, or a habit? Measure it with numbers.</p>
+              <p className="mt-4 text-sm text-slate-500">
+                By Prathmesh Nandurkar · <time dateTime={DATE}>15 November 2026</time> · 9 min read
+              </p>
+              <Fig
+                svg={FIG1}
+                caption="Illustration, not a real trade. You exit at the amber line. The stock keeps going for 15 more trading days."
+              />
 
-      <P>
-        Here is a sample trade. Sold at ₹271. The stock later traded above ₹425. The trade booked ₹369 of profit,
-        and the stock rose 180% in that window.
-      </P>
-      <P>
-        One trade like that proves nothing. I wanted a single number across all my exits, so I use a small method
-        with a spreadsheet. This page shows it step by step.
-      </P>
+              <P>
+                Here is a sample trade. Sold at ₹271. The stock later traded above ₹425. The trade booked ₹369 of profit,
+                and the stock rose 180% in that window.
+              </P>
+              <P>
+                One trade like that proves nothing. I wanted a single number across all my exits, so I use a small method
+                with a spreadsheet. This page shows it step by step.
+              </P>
 
-      <Key title="In short">
-        <ul>
-          <li>For every exit, record the highest and lowest price in the next 15 trading days.</li>
-          <li>Compare the upside you missed with the dip you avoided.</li>
-          <li>
-            If the missed upside is clearly bigger across 20+ exits, fix it with an exit plan written{" "}
-            <em>before</em> you buy.
-          </li>
-        </ul>
-      </Key>
+              <Key title="In short">
+                <ul>
+                  <li>For every exit, record the highest and lowest price in the next 15 trading days.</li>
+                  <li>Compare the upside you missed with the dip you avoided.</li>
+                  <li>
+                    If the missed upside is clearly bigger across 20+ exits, fix it with an exit plan written{" "}
+                    <em>before</em> you buy.
+                  </li>
+                </ul>
+              </Key>
 
-      <H2>Why it happens</H2>
-      <P>Three things push people to sell early.</P>
-      <UL>
-        <li>A green number feels fragile, so you lock it in. Researchers call the habit of selling winners too soon the disposition effect.</li>
-        <li>There is no exit rule. With no target or stop written before the entry, the exit gets decided by your mood that day.</li>
-        <li>Your broker tradebook shows what you bought, sold and made. It never shows what the stock did after you left, so the cost stays hidden.</li>
-      </UL>
+              <H2>Why it happens</H2>
+              <P>Three things push people to sell early.</P>
+              <UL>
+                <li>A green number feels fragile, so you lock it in. Researchers call the habit of selling winners too soon the disposition effect.</li>
+                <li>There is no exit rule. With no target or stop written before the entry, the exit gets decided by your mood that day.</li>
+                <li>Your broker tradebook shows what you bought, sold and made. It never shows what the stock did after you left, so the cost stays hidden.</li>
+              </UL>
 
-      <H2>The measurement: three numbers per exit</H2>
-      <P>
-        Take your last 20 to 30 exits. For each one, you need three numbers. Pull daily price history for the
-        stock from NSE, Google Finance or your charting platform into a sheet.
-      </P>
+              <H2>The measurement: three numbers per exit</H2>
+              <P>
+                Take your last 20 to 30 exits. For each one, you need three numbers. Pull daily price history for the
+                stock from NSE, Google Finance or your charting platform into a sheet.
+              </P>
 
-      <Fig
-        svg={FIG2}
-        caption="From your exit day, look 15 trading days ahead. Up to the highest price is what you left on the table. Down to the lowest price is the dip you avoided."
-      />
+              <Fig
+                svg={FIG2}
+                caption="From your exit day, look 15 trading days ahead. Up to the highest price is what you left on the table. Down to the lowest price is the dip you avoided."
+              />
 
-      <TableWrap>
-        <thead>
-          <tr><Th>Number</Th><Th>What it is</Th><Th>What it tells you</Th></tr>
-        </thead>
-        <tbody>
-          <tr><Td strong>Sell price</Td><Td>Your exit price from the tradebook</Td><Td>The starting point</Td></tr>
-          <tr><Td strong>Peak after sell</Td><Td>Highest High in the next 15 trading days</Td><Td>The upside you missed</Td></tr>
-          <tr><Td strong>Dip after sell</Td><Td>Lowest Low in the next 15 trading days</Td><Td>The risk you avoided</Td></tr>
-        </tbody>
-      </TableWrap>
+              <TableWrap>
+                <thead>
+                  <tr><Th>Number</Th><Th>What it is</Th><Th>What it tells you</Th></tr>
+                </thead>
+                <tbody>
+                  <tr><Td strong>Sell price</Td><Td>Your exit price from the tradebook</Td><Td>The starting point</Td></tr>
+                  <tr><Td strong>Peak after sell</Td><Td>Highest High in the next 15 trading days</Td><Td>The upside you missed</Td></tr>
+                  <tr><Td strong>Dip after sell</Td><Td>Lowest Low in the next 15 trading days</Td><Td>The risk you avoided</Td></tr>
+                </tbody>
+              </TableWrap>
 
-      <P>Then calculate two percentages:</P>
-      <Code>{`Left on table % = (Peak after sell - Sell price) / Sell price
+              <P>Then calculate two percentages:</P>
+              <Code>{`Left on table % = (Peak after sell - Sell price) / Sell price
 Avoided dip %   = (Sell price - Dip after sell) / Sell price`}</Code>
 
-      <P>
-        If your price history sits in columns A (Date), B (High) and C (Low), these formulas work in Excel and
-        Google Sheets. Fifteen trading days is about 21 calendar days.
-      </P>
-      <Code>{`Peak: =MAXIFS(B:B, A:A, ">"&SellDate, A:A, "<="&SellDate+21)
+              <P>
+                If your price history sits in columns A (Date), B (High) and C (Low), these formulas work in Excel and
+                Google Sheets. Fifteen trading days is about 21 calendar days.
+              </P>
+              <Code>{`Peak: =MAXIFS(B:B, A:A, ">"&SellDate, A:A, "<="&SellDate+21)
 Dip:  =MINIFS(C:C, A:A, ">"&SellDate, A:A, "<="&SellDate+21)`}</Code>
 
-      <H2>A worked example</H2>
-      <P>Here are five exits. The stock names and numbers are made up, only to show the method.</P>
-      <TableWrap>
-        <thead>
-          <tr>
-            <Th>Stock</Th><Th>Sell</Th><Th>Peak (15d)</Th><Th>Dip (15d)</Th>
-            <Th>Left on table</Th><Th>Avoided dip</Th><Th>Verdict</Th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><Td strong>A</Td><Td>₹500</Td><Td>₹560</Td><Td>₹478</Td><Td>12.0%</Td><Td>4.4%</Td><Td>Early</Td></tr>
-          <tr><Td strong>B</Td><Td>₹1,200</Td><Td>₹1,230</Td><Td>₹1,130</Td><Td>2.5%</Td><Td>5.8%</Td><Td>Good exit</Td></tr>
-          <tr><Td strong>C</Td><Td>₹320</Td><Td>₹395</Td><Td>₹310</Td><Td>23.4%</Td><Td>3.1%</Td><Td>Early</Td></tr>
-          <tr><Td strong>D</Td><Td>₹880</Td><Td>₹905</Td><Td>₹840</Td><Td>2.8%</Td><Td>4.5%</Td><Td>Good exit</Td></tr>
-          <tr><Td strong>E</Td><Td>₹150</Td><Td>₹188</Td><Td>₹146</Td><Td>25.3%</Td><Td>2.7%</Td><Td>Early</Td></tr>
-        </tbody>
-        <tfoot>
-          <tr>
-            <Td strong>Average</Td><Td /><Td /><Td />
-            <Td strong>13.2%</Td><Td strong>4.1%</Td><Td />
-          </tr>
-        </tfoot>
-      </TableWrap>
-      <P>
-        I call an exit early when the missed upside is clearly bigger than the dip avoided. Here, three of five
-        exits were early. The average missed upside is 13.2% against a 4.1% dip avoided. Even the median points
-        the same way (12.0% vs 4.4%).
-      </P>
-      <P>
-        Look at B and D too. On those, selling early was the right call, because the stock dipped more than it
-        rallied. A good review gives credit where it is due.
-      </P>
+              <H2>A worked example</H2>
+              <P>Here are five exits. The stock names and numbers are made up, only to show the method.</P>
+              <TableWrap>
+                <thead>
+                  <tr>
+                    <Th>Stock</Th><Th>Sell</Th><Th>Peak (15d)</Th><Th>Dip (15d)</Th>
+                    <Th>Left on table</Th><Th>Avoided dip</Th><Th>Verdict</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><Td strong>A</Td><Td>₹500</Td><Td>₹560</Td><Td>₹478</Td><Td>12.0%</Td><Td>4.4%</Td><Td>Early</Td></tr>
+                  <tr><Td strong>B</Td><Td>₹1,200</Td><Td>₹1,230</Td><Td>₹1,130</Td><Td>2.5%</Td><Td>5.8%</Td><Td>Good exit</Td></tr>
+                  <tr><Td strong>C</Td><Td>₹320</Td><Td>₹395</Td><Td>₹310</Td><Td>23.4%</Td><Td>3.1%</Td><Td>Early</Td></tr>
+                  <tr><Td strong>D</Td><Td>₹880</Td><Td>₹905</Td><Td>₹840</Td><Td>2.8%</Td><Td>4.5%</Td><Td>Good exit</Td></tr>
+                  <tr><Td strong>E</Td><Td>₹150</Td><Td>₹188</Td><Td>₹146</Td><Td>25.3%</Td><Td>2.7%</Td><Td>Early</Td></tr>
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <Td strong>Average</Td><Td /><Td /><Td />
+                    <Td strong>13.2%</Td><Td strong>4.1%</Td><Td />
+                  </tr>
+                </tfoot>
+              </TableWrap>
+              <P>
+                I call an exit early when the missed upside is clearly bigger than the dip avoided. Here, three of five
+                exits were early. The average missed upside is 13.2% against a 4.1% dip avoided. Even the median points
+                the same way (12.0% vs 4.4%).
+              </P>
+              <P>
+                Look at B and D too. On those, selling early was the right call, because the stock dipped more than it
+                rallied. A good review gives credit where it is due.
+              </P>
 
-      <CtaBox
-        title="Doing this for 30 trades takes an evening"
-        label="See my own trades on a chart"
-        placement="mid-article"
-      >
-        Tradeye does it from your tradebook. Every trade is plotted on the chart, and you see how far the stock
-        ran after your exit, and how deep it dipped.
-      </CtaBox>
+              <CtaBox
+                title="Doing this for 30 trades takes an evening"
+                label="See my own trades on a chart"
+                placement="mid-article"
+              >
+                Tradeye does it from your tradebook. Every trade is plotted on the chart, and you see how far the stock
+                ran after your exit, and how deep it dipped.
+              </CtaBox>
 
-      <H2>How to read your result</H2>
-      <Fig
-        svg={FIG3}
-        caption="Illustrative shapes, not real data. Compare your own averages to these three patterns."
-      />
-      <UL>
-        <li>
-          <B>Left on table is much bigger than the dip avoided.</B> You are probably exiting early. The stock
-          rarely hurt you, yet you left.
-        </li>
-        <li>
-          <B>Both numbers are close.</B> Your exits are a fair trade of upside for safety. Leave them alone.
-        </li>
-        <li>
-          <B>The dip avoided is bigger.</B> Your exits are protecting you. Do not change them because of one
-          missed rally.
-        </li>
-      </UL>
+              <H2>How to read your result</H2>
+              <Fig
+                svg={FIG3}
+                caption="Illustrative shapes, not real data. Compare your own averages to these three patterns."
+              />
+              <UL>
+                <li>
+                  <B>Left on table is much bigger than the dip avoided.</B> You are probably exiting early. The stock
+                  rarely hurt you, yet you left.
+                </li>
+                <li>
+                  <B>Both numbers are close.</B> Your exits are a fair trade of upside for safety. Leave them alone.
+                </li>
+                <li>
+                  <B>The dip avoided is bigger.</B> Your exits are protecting you. Do not change them because of one
+                  missed rally.
+                </li>
+              </UL>
 
-      <H2>Four honest caveats</H2>
-      <OL>
-        <li>
-          <B>The peak is hindsight.</B> Nobody sells the exact top. Treat the peak as a ceiling, not a target. A
-          fairer comparison is the closing price on day 15 against your sell price.
-        </li>
-        <li>
-          <B>Sample size matters.</B> Use at least 20 exits. With five, one big rally can swing the average.
-        </li>
-        <li>
-          <B>Market phase matters.</B> In a strong bull run, almost everything keeps rising after you sell.
-          Compare the result with the Nifty over the same days.
-        </li>
-        <li>
-          <B>Your style matters.</B> If you plan to hold three days, a 15-day window may not fit. Pick a window
-          that matches your normal holding period.
-        </li>
-      </OL>
+              <H2>Four honest caveats</H2>
+              <OL>
+                <li>
+                  <B>The peak is hindsight.</B> Nobody sells the exact top. Treat the peak as a ceiling, not a target. A
+                  fairer comparison is the closing price on day 15 against your sell price.
+                </li>
+                <li>
+                  <B>Sample size matters.</B> Use at least 20 exits. With five, one big rally can swing the average.
+                </li>
+                <li>
+                  <B>Market phase matters.</B> In a strong bull run, almost everything keeps rising after you sell.
+                  Compare the result with the Nifty over the same days.
+                </li>
+                <li>
+                  <B>Your style matters.</B> If you plan to hold three days, a 15-day window may not fit. Pick a window
+                  that matches your normal holding period.
+                </li>
+              </OL>
 
-      <H2>How to fix it</H2>
-      <P>
-        If the numbers say you exit early, the fix is a rule, not willpower. Decide the exit before you buy, when
-        you are calm.
-      </P>
+              <H2>How to fix it</H2>
+              <P>
+                If the numbers say you exit early, the fix is a rule, not willpower. Decide the exit before you buy, when
+                you are calm.
+              </P>
 
-      <Fig
-        svg={FIG4}
-        caption="One example plan, not advice: sell half at your first target, then hold the rest until price closes below the 10-day EMA."
-      />
+              <Fig
+                svg={FIG4}
+                caption="One example plan, not advice: sell half at your first target, then hold the rest until price closes below the 10-day EMA."
+              />
 
-      <OL>
-        <li>
-          <B>Write the exit plan before the entry.</B> Four lines in your journal is enough:
-          <Code>{`Why I'm buying:
+              <OL>
+                <li>
+                  <B>Write the exit plan before the entry.</B> Four lines in your journal is enough:
+                  <Code>{`Why I'm buying:
 Stop (where I'm wrong):
 First target (sell half):
 Trail rule for the rest:`}</Code>
-        </li>
-        <li>
-          <B>Sell in parts.</B> Booking half at the first target secures profit and keeps the rest running. It
-          reduces regret in both directions.
-        </li>
-        <li>
-          <B>Trail with a rule you can see.</B> For example, exit the rest on a close below the 10-day EMA or the
-          last swing low.
-        </li>
-        <li>
-          <B>Re-measure every month.</B> Run the same check again. If the gap is shrinking, the rule is working.
-        </li>
-      </OL>
+                </li>
+                <li>
+                  <B>Sell in parts.</B> Booking half at the first target secures profit and keeps the rest running. It
+                  reduces regret in both directions.
+                </li>
+                <li>
+                  <B>Trail with a rule you can see.</B> For example, exit the rest on a close below the 10-day EMA or the
+                  last swing low.
+                </li>
+                <li>
+                  <B>Re-measure every month.</B> Run the same check again. If the gap is shrinking, the rule is working.
+                </li>
+              </OL>
 
-      <CtaBox
-        title="Find your own number in about two minutes"
-        label="Analyze my trades free"
-        placement="end-of-article"
-        note={
-          <p className="mt-4 text-sm text-slate-500">
-            Want to see how it works first? Look at the{" "}
-            <Link to="/">home page</Link>.
-          </p>
-        }
-      >
-        <p>
-          Tradeye shows what happened after each of your exits, scores every entry out of 100, and totals the
-          cost of selling early across all your trades. It works with Zerodha, Groww and Angel One tradebooks.
-        </p>
-        <ol>
-          <li>Download your tradebook or P&amp;L file from your broker.</li>
-          <li>Upload it to Tradeye and pick the trades to analyze.</li>
-          <li>See each trade on the chart, with what the stock did next.</li>
-        </ol>
-      </CtaBox>
+              <CtaBox
+                title="Find your own number in about two minutes"
+                label="Analyze my trades free"
+                placement="end-of-article"
+                note={
+                  <p className="mt-4 text-sm text-slate-500">
+                    Want to see how it works first? Look at the{" "}
+                    <Link to="/">home page</Link>.
+                  </p>
+                }
+              >
+                <p>
+                  Tradeye shows what happened after each of your exits, scores every entry out of 100, and totals the
+                  cost of selling early across all your trades. It works with Zerodha, Groww and Angel One tradebooks.
+                </p>
+                <ol>
+                  <li>Download your tradebook or P&amp;L file from your broker.</li>
+                  <li>Upload it to Tradeye and pick the trades to analyze.</li>
+                  <li>See each trade on the chart, with what the stock did next.</li>
+                </ol>
+              </CtaBox>
 
-          
 
-          <h2 className="mb-3 mt-14 text-2xl font-bold tracking-tight text-white md:text-3xl">Frequently asked questions</h2>
-          <div className="divide-y divide-white/10 border-y border-white/10">
-            {FAQ.map((f) => (
-              <details key={f.q} className="py-4">
-                <summary className="cursor-pointer text-lg font-semibold text-white">{f.q}</summary>
-                <p className="mt-2 text-[17px] leading-8 text-slate-300">{f.a}</p>
-              </details>
-            ))}
+
+              <h2 className="mb-3 mt-14 text-2xl font-bold tracking-tight text-white md:text-3xl">Frequently asked questions</h2>
+              <div className="divide-y divide-white/10 border-y border-white/10">
+                {FAQ.map((f) => (
+                  <details key={f.q} className="py-4">
+                    <summary className="cursor-pointer text-lg font-semibold text-white">{f.q}</summary>
+                    <p className="mt-2 text-[17px] leading-8 text-slate-300">{f.a}</p>
+                  </details>
+                ))}
+              </div>
+              <p className="mt-10 text-sm leading-6 text-slate-500">This article is for education only and is not investment advice. Illustrations and the worked example use made-up numbers. Past price moves do not predict future results.</p>
+            </article>
           </div>
-          <p className="mt-10 text-sm leading-6 text-slate-500">This article is for education only and is not investment advice. Illustrations and the worked example use made-up numbers. Past price moves do not predict future results.</p>
-        </article>
-        </div>
-        <aside className="hidden lg:block">
-          <div className="sticky top-28"><SideCard /></div>
-        </aside>
+          <aside className="hidden lg:block">
+            <div className="sticky top-28"><SideCard /></div>
+          </aside>
         </div>
       </main>
       <Footer />

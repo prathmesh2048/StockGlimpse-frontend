@@ -50,7 +50,10 @@ function useSeo() {
         setTag("meta", "name", "twitter:card", "summary");
         setTag("meta", "name", "twitter:title", TITLE);
         setTag("meta", "name", "twitter:description", DESCRIPTION);
+        document.head.querySelectorAll('script[data-seo="blog"]').forEach((n) => n.remove());
         const ld = document.createElement("script");
+        ld.type = "application/ld+json";
+        ld.setAttribute("data-seo", "blog");
         ld.type = "application/ld+json";
         ld.text = JSON.stringify({
             "@context": "https://schema.org",
